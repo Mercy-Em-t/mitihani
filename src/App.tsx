@@ -18,6 +18,7 @@ import {
   fetchCurrentAuthUser,
   loginRoleAccount,
   registerLecturerAccount,
+  registerStudentAccount,
   type AuthUserInfo,
 } from './lib/api.ts';
 
@@ -143,10 +144,12 @@ export function App() {
   const [manualSession, setManualSession] = useState(false);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
+  const [authTab, setAuthTab] = useState<'login' | 'student-register' | 'lecturer-register'>('login');
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [regName, setRegName] = useState('');
+  const [regAdmNo, setRegAdmNo] = useState('');
+  const [regGuardianPhone, setRegGuardianPhone] = useState('');
   const [regSubject, setRegSubject] = useState('Mathematics');
   const [regTsc, setRegTsc] = useState('');
   const [regStaffCode, setRegStaffCode] = useState('');
@@ -235,6 +238,29 @@ export function App() {
       setPasswordInput('');
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Sign-in failed');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleRegisterStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const resp = await registerStudentAccount({
+        name: regName.trim(),
+        email: emailInput.trim(),
+        password: passwordInput,
+        admissionNumber: regAdmNo.trim(),
+        guardianPhone: regGuardianPhone.trim() || undefined,
+      });
+      applySession(resp.token, resp.user, true);
+      setAuthModalOpen(false);
+      setPasswordInput('');
+      navigate('student');
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Student registration failed');
     } finally {
       setAuthBusy(false);
     }
@@ -470,7 +496,7 @@ export function App() {
               </button>
             </div>
 
-            <div className="mt-4 flex gap-2 rounded-xl border border-[#14181F]/15 bg-[#F7F4EC] p-1">
+            <div className="mt-4 flex gap-1.5 rounded-xl border border-[#14181F]/15 bg-[#F7F4EC] p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -486,11 +512,23 @@ export function App() {
               <button
                 type="button"
                 onClick={() => {
-                  setAuthTab('register');
+                  setAuthTab('student-register');
                   setAuthError(null);
                 }}
                 className={`flex-1 rounded-lg py-1.5 text-xs font-bold cursor-pointer ${
-                  authTab === 'register' ? 'bg-[#14181F] text-[#FFFDF8]' : 'text-[#434B56]'
+                  authTab === 'student-register' ? 'bg-[#14181F] text-[#FFFDF8]' : 'text-[#434B56]'
+                }`}
+              >
+                Student Sign Up
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthTab('lecturer-register');
+                  setAuthError(null);
+                }}
+                className={`flex-1 rounded-lg py-1.5 text-xs font-bold cursor-pointer ${
+                  authTab === 'lecturer-register' ? 'bg-[#14181F] text-[#FFFDF8]' : 'text-[#434B56]'
                 }`}
               >
                 Lecturer Sign Up
@@ -537,6 +575,58 @@ export function App() {
                   className="w-full rounded-xl bg-[#0B6E4F] py-2.5 text-sm font-bold text-[#FFFDF8] cursor-pointer disabled:opacity-50"
                 >
                   {authBusy ? 'Signing in...' : 'Sign In'}
+                </button>
+              </form>
+            ) : authTab === 'student-register' ? (
+              <form onSubmit={(e) => void handleRegisterStudent(e)} className="mt-4 space-y-3">
+                <input
+                  type="text"
+                  required
+                  value={regName}
+                  onChange={(e) => setRegName(e.target.value)}
+                  placeholder="Full Name (e.g. Wanjiku Kamau)"
+                  className="w-full rounded-xl border border-[#14181F]/25 px-3 py-2 text-sm"
+                />
+                <input
+                  type="email"
+                  required
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="Email Address"
+                  className="w-full rounded-xl border border-[#14181F]/25 px-3 py-2 text-sm"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="Password (min 6 chars)"
+                  className="w-full rounded-xl border border-[#14181F]/25 px-3 py-2 text-sm"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={regAdmNo}
+                    onChange={(e) => setRegAdmNo(e.target.value)}
+                    placeholder="Admission No. (e.g. ADM-2099)"
+                    className="rounded-xl border border-[#14181F]/25 px-3 py-2 text-sm"
+                  />
+                  <input
+                    type="text"
+                    value={regGuardianPhone}
+                    onChange={(e) => setRegGuardianPhone(e.target.value)}
+                    placeholder="Guardian Phone (optional)"
+                    className="rounded-xl border border-[#14181F]/25 px-3 py-2 text-sm"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="w-full rounded-xl bg-[#0B6E4F] py-2.5 text-sm font-bold text-[#FFFDF8] cursor-pointer disabled:opacity-50"
+                >
+                  {authBusy ? 'Creating account...' : 'Create Student Account'}
                 </button>
               </form>
             ) : (

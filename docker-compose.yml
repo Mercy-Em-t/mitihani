@@ -30,6 +30,7 @@ services:
       PORT: "4100"
       HOST: "0.0.0.0"
       NODE_ENV: production
+      ENABLE_DEMO_SEED: "${ENABLE_DEMO_SEED:-true}"
       DATABASE_URL: postgresql://mtihani:${POSTGRES_PASSWORD:-mtihani_docker_pg_2026}@postgres:5432/mtihani
       AUTH_SECRET: ${AUTH_SECRET:-mtihani-docker-compose-auth-secret-change-in-prod-32bytes}
       ANALYTICS_SALT: ${ANALYTICS_SALT:-mtihani-docker-compose-analytics-salt-change-in-prod}

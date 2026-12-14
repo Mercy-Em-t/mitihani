@@ -16,6 +16,13 @@ import type {
   StudentResultProjection,
 } from '../../modules/core-engine/index.ts';
 
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
+function resolveApiUrl(url: string): string {
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${API_BASE}${url}`;
+}
+
 async function apiRequest<T>(
   url: string,
   options: RequestInit = {},
@@ -28,7 +35,7 @@ async function apiRequest<T>(
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
-  const resp = await fetch(url, { ...options, headers });
+  const resp = await fetch(resolveApiUrl(url), { ...options, headers });
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) {
     throw new Error(
@@ -75,6 +82,19 @@ export async function registerLecturerAccount(payload: {
   staffVerificationCode?: string;
 }): Promise<{ token: string; user: AuthUserInfo }> {
   return apiRequest('/api/auth/lecturers/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function registerStudentAccount(payload: {
+  name: string;
+  email: string;
+  password: string;
+  admissionNumber: string;
+  guardianPhone?: string;
+}): Promise<{ token: string; user: AuthUserInfo }> {
+  return apiRequest('/api/auth/students/register', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
@@ -400,7 +420,7 @@ export function sendAnalyticsEvents(
 ): void {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  void fetch('/api/analytics/events', {
+  void fetch(resolveApiUrl('/api/analytics/events'), {
     method: 'POST',
     headers,
     body: JSON.stringify({ events }),

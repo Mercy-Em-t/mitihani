@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { after, before, describe, it } from 'node:test';
 import request from 'supertest';
 import {
@@ -6,6 +7,7 @@ import {
   RoleTokenService,
 } from '../../modules/core-engine/security/auth.ts';
 import { createMtihaniPlatformApp } from '../../server/app.ts';
+import { PerpetualBridge } from '../../server/services/perpetualBridge.ts';
 
 const PASSWORD = 'Mtihani2026!';
 
@@ -578,5 +580,136 @@ describe('Gate 4 Integration: Security Contracts & End-to-End Workflows', () => 
     assert.equal(clone.status, 201);
     assert.notEqual(clone.body.examination.id, examId);
     assert.equal(clone.body.examination.isLocked, false);
+  });
+
+  it('registers self-service students cleanly and enforces duplicate email guard', async () => {
+    const reg = await request(ctx.app)
+      .post('/api/auth/students/register')
+      .send({
+        name: 'Wanjiku Kamau',
+        email: 'wanjiku.new@school.ke',
+        password: 'StrongPass2026!',
+        admissionNumber: 'ADM-5510',
+        guardianPhone: '+254712000555',
+      });
+    assert.equal(reg.status, 201);
+    assert.equal(reg.body.user.role, 'STUDENT');
+    assert.equal(reg.body.user.admissionNumber, 'ADM-5510');
+
+    const dup = await request(ctx.app)
+      .post('/api/auth/students/register')
+      .send({
+        name: 'Dup Wanjiku',
+        email: 'wanjiku.new@school.ke',
+        password: 'StrongPass2026!',
+        admissionNumber: 'ADM-5511',
+      });
+    assert.equal(dup.status, 409);
+
+    const hall = await request(ctx.app)
+      .get('/api/student/hall')
+      .set('Authorization', `Bearer ${reg.body.token}`);
+    assert.equal(hall.status, 200);
+    assert.ok(Array.isArray(hall.body.publicExams));
+  });
+
+  it('boots cleanly without demo seed data when seedDemoData is false', async () => {
+    const cleanApp = await createMtihaniPlatformApp({
+      sqlitePath: ':memory:',
+      seedDemoData: false,
+      authSecret: 'clean-prod-secret-min-16-chars',
+    });
+    try {
+      const health = await request(cleanApp.app).get('/api/health');
+      assert.equal(health.status, 200);
+      assert.equal(health.body.db.healthy, true);
+
+      const lecs = await cleanApp.pool.query<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM lecturers');
+      const stus = await cleanApp.pool.query<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM students');
+      assert.equal(Number(lecs.rows[0].cnt), 0);
+      assert.equal(Number(stus.rows[0].cnt), 0);
+    } finally {
+      await cleanApp.close();
+    }
+  });
+
+  it('dispatches non-blocking webhooks and health checks to Perpetual Room & WhatsApp endpoints', async () => {
+    const received: Array<{ url: string; body: Record<string, unknown> }> = [];
+    const mockServer = http.createServer((req, res) => {
+      if (req.method === 'GET' && req.url === '/health') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'ok' }));
+        return;
+      }
+      const chunks: Buffer[] = [];
+      req.on('data', (c) => chunks.push(c as Buffer));
+      req.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf-8');
+        received.push({ url: req.url || '', body: raw ? (JSON.parse(raw) as Record<string, unknown>) : {} });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true }));
+      });
+    });
+
+    await new Promise<void>((resolve) => mockServer.listen(0, '127.0.0.1', () => resolve()));
+    const addr = mockServer.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    const bridgedApp = await createMtihaniPlatformApp({
+      sqlitePath: ':memory:',
+      submitRateLimitMax: 500,
+      authRateLimitMax: 500,
+      authSecret: 'bridge-test-secret-1234',
+      perpetualBridge: new PerpetualBridge({
+        roomUrl: baseUrl,
+        whatsappUrl: baseUrl,
+        timeoutMs: 2000,
+      }),
+    });
+
+    try {
+      const graceLogin = await request(bridgedApp.app)
+        .post('/api/auth/login')
+        .send({ email: 'grace.wambui@rva.ac.ke', password: PASSWORD });
+      const graceToken = graceLogin.body.token as string;
+
+      const invRes = await request(bridgedApp.app)
+        .post('/api/teacher/classrooms/cls-std8-east/invites')
+        .set('Authorization', `Bearer ${graceToken}`)
+        .send({
+          studentName: 'Perpetual Tester',
+          admissionNumber: 'ADM-8801',
+          guardianPhone: '+254711223344',
+        });
+      assert.equal(invRes.status, 201);
+
+      const adminLogin = await request(bridgedApp.app)
+        .post('/api/auth/login')
+        .send({ email: 'ops@mtihani.ke', password: PASSWORD });
+      const adminToken = adminLogin.body.token as string;
+
+      const settleRes = await request(bridgedApp.app)
+        .post('/api/admin/payouts/settle')
+        .set('Authorization', `Bearer ${adminToken}`);
+      assert.equal(settleRes.status, 200);
+
+      const statusRes = await request(bridgedApp.app)
+        .get('/api/perpetual/status')
+        .set('Authorization', `Bearer ${adminToken}`);
+      assert.equal(statusRes.status, 200);
+      assert.equal(statusRes.body.roomHealthy, true);
+      assert.equal(statusRes.body.whatsappHealthy, true);
+
+      // Wait briefly for fire-and-forget async webhook fetches to flush
+      await new Promise((r) => setTimeout(r, 150));
+      assert.ok(received.some((r) => r.url === '/api/send-message' && r.body.phone === '+254711223344'));
+      assert.ok(received.some((r) => r.url === '/api/notify-group' && r.body.tier === 'floor'));
+      assert.ok(received.some((r) => r.url === '/api/orders/webhook' && r.body.currency === 'KES'));
+      assert.ok(received.some((r) => r.url === '/api/notify-group' && r.body.tier === 'oversight'));
+    } finally {
+      await bridgedApp.close();
+      await new Promise<void>((resolve) => mockServer.close(() => resolve()));
+    }
   });
 });

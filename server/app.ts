@@ -47,6 +47,7 @@ import {
 } from '../modules/core-engine/security/auth.ts';
 import { createCmsRouter } from './routes/cms.ts';
 import { seedPlatformDatabase } from './seed.ts';
+import { PerpetualBridge } from './services/perpetualBridge.ts';
 
 export interface PlatformAppOptions {
   databaseUrl?: string;
@@ -55,6 +56,8 @@ export interface PlatformAppOptions {
   authSecret?: string;
   submitRateLimitMax?: number;
   authRateLimitMax?: number;
+  seedDemoData?: boolean;
+  perpetualBridge?: PerpetualBridge;
 }
 
 class ApiError extends Error {
@@ -101,8 +104,16 @@ export async function createMtihaniPlatformApp(
     maxConnections: options.maxConnections,
   });
   await pool.initialize();
-  await seedPlatformDatabase(pool);
+  const shouldSeed =
+    options.seedDemoData ??
+    (process.env.ENABLE_DEMO_SEED !== undefined
+      ? process.env.ENABLE_DEMO_SEED === 'true'
+      : process.env.NODE_ENV !== 'production');
+  if (shouldSeed) {
+    await seedPlatformDatabase(pool);
+  }
 
+  const perpetual = options.perpetualBridge ?? new PerpetualBridge();
   const tokenService = new RoleTokenService(options.authSecret);
   const app = express();
   app.disable('x-powered-by');
@@ -466,9 +477,87 @@ export async function createMtihaniPlatformApp(
         institutionId,
         kycStatus,
       });
+      if (kycStatus === 'PENDING_VERIFICATION') {
+        void perpetual.notifyWhatsAppGroup(
+          'floor',
+          `[Mtihani KYC] New lecturer awaiting verification: ${parsed.name.trim()} (${parsed.tscNumber.trim()}) — ${parsed.subjectFocus.trim()}`
+        );
+      }
       res.status(201).json({
         token,
         user: { id, role: 'VERIFIED_LECTURER', email, name: parsed.name.trim(), institutionId, kycStatus },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/auth/students/register', authLimiter, async (req, res, next) => {
+    try {
+      const parsed = z
+        .object({
+          name: z.string().min(2),
+          email: z.string().email(),
+          password: z.string().min(6),
+          admissionNumber: z.string().min(2),
+          guardianPhone: z.string().optional(),
+        })
+        .parse(req.body);
+
+      const email = parsed.email.trim().toLowerCase();
+      const dupLec = await pool.query('SELECT id FROM lecturers WHERE lower(email) = $1', [email]);
+      const dupStu = await pool.query('SELECT id FROM students WHERE lower(email) = $1', [email]);
+      if (dupLec.rows.length > 0 || dupStu.rows.length > 0) {
+        throw new ApiError(409, 'Email already registered');
+      }
+
+      const id = `stu-${crypto.randomUUID().slice(0, 8)}`;
+      const cleanAdm = parsed.admissionNumber.trim().toUpperCase();
+      const hash = PasswordHasher.hash(parsed.password);
+      const rawPhone = parsed.guardianPhone?.trim() || '';
+      const minorConsent = rawPhone ? 'PENDING_GUARDIAN_OTP' : 'ADULT_EXEMPT';
+      const maskedPhone = rawPhone ? `${rawPhone.slice(0, 6)}***${rawPhone.slice(-3)}` : 'Not Required';
+
+      await pool.query(
+        `INSERT INTO students (id, name, email, password_hash, admission_number, minor_consent, guardian_phone_masked, created_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [
+          id,
+          parsed.name.trim(),
+          email,
+          hash,
+          cleanAdm,
+          minorConsent,
+          maskedPhone,
+          new Date().toISOString(),
+        ]
+      );
+
+      if (rawPhone) {
+        void perpetual.sendDirectWhatsApp(
+          rawPhone,
+          `Mtihani Consent Notice: Student ${parsed.name.trim()} (${cleanAdm}) registered. Reply CONSENT ${cleanAdm} or contact your school administrator to verify under Kenya DPA 2019.`
+        );
+      }
+
+      const token = tokenService.sign({
+        sub: id,
+        role: 'STUDENT',
+        email,
+        name: parsed.name.trim(),
+        institutionId: null,
+        admissionNumber: cleanAdm,
+      });
+
+      res.status(201).json({
+        token,
+        user: {
+          id,
+          role: 'STUDENT',
+          email,
+          name: parsed.name.trim(),
+          admissionNumber: cleanAdm,
+        },
       });
     } catch (err) {
       next(err);
@@ -833,6 +922,17 @@ export async function createMtihaniPlatformApp(
           ]
         );
 
+        if (parsed.guardianPhone?.trim()) {
+          void perpetual.sendDirectWhatsApp(
+            parsed.guardianPhone.trim(),
+            `Mtihani Classroom Invite for ${parsed.studentName.trim()} (${cleanAdm}): Claim code ${code} inside Student View.`
+          );
+        }
+        void perpetual.notifyWhatsAppGroup(
+          'floor',
+          `[Mtihani Invite] ${req.auth!.name} issued bound code ${code} for ${cleanAdm}.`
+        );
+
         res.status(201).json({
           invite: {
             id,
@@ -936,6 +1036,10 @@ export async function createMtihaniPlatformApp(
             win.id,
             'ALLOWED',
           ]
+        );
+        void perpetual.notifyWhatsAppGroup(
+          'floor',
+          `[Mtihani Embargo] ${req.auth!.name} released marking scheme for window ${win.id}.`
         );
         res.json({ windowId: win.id, embargoStatus: 'UNLOCKED', releasedAt });
       } catch (err) {
@@ -1710,6 +1814,31 @@ export async function createMtihaniPlatformApp(
           ]
         );
         res.json({ settledCount: result.rowCount, settledAt });
+        void perpetual.emitOrderWebhook({
+          customerName: 'Mtihani Faculty Payout Batch',
+          customerPhone: '+254700000000',
+          items: [{ name: `B2C Lecturer Payout Batch (${result.rowCount} items)`, qty: 1, price: 1 }],
+          totalAmount: result.rowCount,
+          currency: 'KES',
+          notes: `Settled by ${req.auth!.name} at ${settledAt}`,
+        });
+        void perpetual.notifyWhatsAppGroup(
+          'oversight',
+          `[Mtihani Payouts] Settled ${result.rowCount} pending M-Pesa batch(es) at ${settledAt}.`
+        );
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  app.get(
+    '/api/perpetual/status',
+    requireRoles('PLATFORM_ADMIN'),
+    async (_req, res, next) => {
+      try {
+        const status = await perpetual.checkHealth();
+        res.json(status);
       } catch (err) {
         next(err);
       }

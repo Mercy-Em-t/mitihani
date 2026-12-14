@@ -1,0 +1,78 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mtihani-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mtihani}
+      POSTGRES_USER: ${POSTGRES_USER:-mtihani}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - mtihani_pgdata:/var/lib/postgresql/data
+    networks:
+      - mtihani_net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mtihani} -d ${POSTGRES_DB:-mtihani}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mtihani-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${MTIHANI_HOST_PORT:-8098}:4100"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    mem_limit: 512m
+    cpus: 1.0
+    environment:
+      PORT: "4100"
+      HOST: "0.0.0.0"
+      NODE_ENV: production
+      ENABLE_DEMO_SEED: "${ENABLE_DEMO_SEED:-false}"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mtihani}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-mtihani}
+      AUTH_SECRET: ${AUTH_SECRET:?Set strong 32+ char AUTH_SECRET in .env}
+      ANALYTICS_SALT: ${ANALYTICS_SALT:?Set strong ANALYTICS_SALT in .env}
+      CORS_ORIGIN: ${CORS_ORIGIN:?Set CORS_ORIGIN to Vercel/frontend domain}
+      SUBMIT_RATE_LIMIT_MAX: "${SUBMIT_RATE_LIMIT_MAX:-40}"
+      AUTH_RATE_LIMIT_MAX: "${AUTH_RATE_LIMIT_MAX:-30}"
+      PERPETUAL_ROOM_URL: "${PERPETUAL_ROOM_URL:-http://host.docker.internal:5050}"
+      PERPETUAL_WHATSAPP_URL: "${PERPETUAL_WHATSAPP_URL:-http://host.docker.internal:8085}"
+      PERPETUAL_WHATSAPP_TOKEN: "${PERPETUAL_WHATSAPP_TOKEN:-}"
+      PERPETUAL_FLOOR_GROUP: "${PERPETUAL_FLOOR_GROUP:-perpetua}"
+      PERPETUAL_OVERSIGHT_GROUP: "${PERPETUAL_OVERSIGHT_GROUP:-Admin Oversight}"
+      PERPETUAL_HELPDESK_GROUP: "${PERPETUAL_HELPDESK_GROUP:-IT Helpdesk}"
+    networks:
+      - mtihani_net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4100/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  mtihani_pgdata:
+
+networks:
+  mtihani_net:
+    driver: bridge
+  # Optional: uncomment below and attach `app` to `pavilion-core` if Perpetual runs on the same bridge
+  # pavilion-core:
+  #   external: true
