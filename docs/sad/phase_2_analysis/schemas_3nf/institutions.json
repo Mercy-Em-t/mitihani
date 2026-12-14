@@ -1,0 +1,33 @@
+{
+  "name": "institutions",
+  "attributes": [
+    "institution_id",
+    "institution_code",
+    "name",
+    "plan_tier",
+    "seat_limit",
+    "county",
+    "status",
+    "created_at"
+  ],
+  "primary_key": [
+    "institution_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "institution_id"
+      ],
+      "dependents": [
+        "institution_code",
+        "name",
+        "plan_tier",
+        "seat_limit",
+        "county",
+        "status",
+        "created_at"
+      ]
+    }
+  ]
+}

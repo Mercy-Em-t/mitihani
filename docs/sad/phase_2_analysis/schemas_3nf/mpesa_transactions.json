@@ -1,0 +1,49 @@
+{
+  "name": "mpesa_transactions",
+  "attributes": [
+    "mpesa_transaction_id",
+    "subscription_id",
+    "student_id",
+    "lecturer_id",
+    "institution_id",
+    "tx_direction",
+    "checkout_request_id",
+    "mpesa_receipt_no",
+    "phone_number",
+    "amount_kes",
+    "author_share_kes",
+    "platform_fee_kes",
+    "status",
+    "result_code",
+    "created_at",
+    "settled_at"
+  ],
+  "primary_key": [
+    "mpesa_transaction_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "mpesa_transaction_id"
+      ],
+      "dependents": [
+        "subscription_id",
+        "student_id",
+        "lecturer_id",
+        "institution_id",
+        "tx_direction",
+        "checkout_request_id",
+        "mpesa_receipt_no",
+        "phone_number",
+        "amount_kes",
+        "author_share_kes",
+        "platform_fee_kes",
+        "status",
+        "result_code",
+        "created_at",
+        "settled_at"
+      ]
+    }
+  ]
+}

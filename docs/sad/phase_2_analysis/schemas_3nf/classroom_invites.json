@@ -1,0 +1,43 @@
+{
+  "name": "classroom_invites",
+  "attributes": [
+    "invite_id",
+    "classroom_id",
+    "issued_by_lecturer_id",
+    "invite_token_hash",
+    "bound_admission_number",
+    "bound_email",
+    "bound_phone",
+    "max_uses",
+    "status",
+    "expires_at",
+    "claimed_by_student_id",
+    "claimed_at",
+    "created_at"
+  ],
+  "primary_key": [
+    "invite_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "invite_id"
+      ],
+      "dependents": [
+        "classroom_id",
+        "issued_by_lecturer_id",
+        "invite_token_hash",
+        "bound_admission_number",
+        "bound_email",
+        "bound_phone",
+        "max_uses",
+        "status",
+        "expires_at",
+        "claimed_by_student_id",
+        "claimed_at",
+        "created_at"
+      ]
+    }
+  ]
+}

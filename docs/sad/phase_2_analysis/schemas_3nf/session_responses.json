@@ -1,0 +1,39 @@
+{
+  "name": "session_responses",
+  "attributes": [
+    "session_response_id",
+    "session_id",
+    "question_id",
+    "chosen_option_id",
+    "displayed_option_order_json",
+    "response_text",
+    "awarded_marks",
+    "is_correct",
+    "is_partial",
+    "grader_mode",
+    "answered_at"
+  ],
+  "primary_key": [
+    "session_response_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "session_response_id"
+      ],
+      "dependents": [
+        "session_id",
+        "question_id",
+        "chosen_option_id",
+        "displayed_option_order_json",
+        "response_text",
+        "awarded_marks",
+        "is_correct",
+        "is_partial",
+        "grader_mode",
+        "answered_at"
+      ]
+    }
+  ]
+}

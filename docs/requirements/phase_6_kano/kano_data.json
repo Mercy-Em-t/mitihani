@@ -1,0 +1,242 @@
+[
+  {
+    "id": "UC-01",
+    "name": "Browse Public Exam Hall & Nostalgia Catalog",
+    "rationale": "Expected baseline discovery catalog; clear filtering by KCPE/KCSE/KPSEA/KJSEA drives engagement.",
+    "responses": [
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 5, "dys": 2}, {"func": 4, "dys": 1}, {"func": 4, "dys": 2},
+      {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}
+    ]
+  },
+  {
+    "id": "UC-02",
+    "name": "Sit Unauthenticated Quick Sprint / Nostalgia Challenge",
+    "rationale": "Zero-login 5-12 minute Quick Sprint delights adult alumni and drives zero-CAC viral funnel.",
+    "responses": [
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 1},
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 2},
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 2}, {"func": 4, "dys": 2}, {"func": 5, "dys": 3}
+    ]
+  },
+  {
+    "id": "UC-03",
+    "name": "Generate & Share Verified Clean-Run Result Slip",
+    "rationale": "1080x1350 archival PNG Slip with Clean-Run stamp and dynamic OG card is a flagship viral differentiator.",
+    "responses": [
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 3},
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 1}, {"func": 5, "dys": 2}, {"func": 5, "dys": 3},
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}
+    ]
+  },
+  {
+    "id": "UC-04",
+    "name": "View Public Challenge Card & Accept Duel",
+    "rationale": "Head-to-head beat-this-score challenge turns WhatsApp Status views into active sessions.",
+    "responses": [
+      {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 4, "dys": 3},
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 3},
+      {"func": 5, "dys": 2}, {"func": 4, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}
+    ]
+  },
+  {
+    "id": "UC-05",
+    "name": "Submit & Review Lecturer Verification Onboarding",
+    "rationale": "Non-negotiable institutional trust baseline: schools reject platforms where anyone impersonates a teacher.",
+    "responses": [
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 3, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}
+    ]
+  },
+  {
+    "id": "UC-06",
+    "name": "Create & Manage Isolated Classroom Cohort",
+    "rationale": "Mandatory B2B hygiene: cross-teacher student leakage destroys tuition-center trust immediately.",
+    "responses": [
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}
+    ]
+  },
+  {
+    "id": "UC-07",
+    "name": "Generate Bound Single-Use Student Invite & Classroom PIN",
+    "rationale": "Linear satisfaction driver preventing unauthorized link-forwarding while streamlining roster onboarding.",
+    "responses": [
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 2}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}
+    ]
+  },
+  {
+    "id": "UC-08",
+    "name": "Claim Teacher-Initiated Invite with DPA Minor Consent",
+    "rationale": "Mandatory regulatory baseline under Kenya DPA 2019 for under-18 students.",
+    "responses": [
+      {"func": 4, "dys": 1}, {"func": 3, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 3, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}
+    ]
+  },
+  {
+    "id": "UC-09",
+    "name": "Revoke Student Membership & Terminate Active Access",
+    "rationale": "Expected administrative hygiene for transferred or non-compliant students.",
+    "responses": [
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 3, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}
+    ]
+  },
+  {
+    "id": "UC-10",
+    "name": "Sit Collective Scheduled Exam (8:00 a.m. Window Lock)",
+    "rationale": "Core linear performance feature replicating synchronized national/tuition Friday mock windows.",
+    "responses": [
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1}
+    ]
+  },
+  {
+    "id": "UC-11",
+    "name": "Sit Self-Paced / Normal Mode Exam with Effort Gate",
+    "rationale": "Core performance capability balancing student flexibility with anti-peeking effort gates.",
+    "responses": [
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 2}
+    ]
+  },
+  {
+    "id": "UC-12",
+    "name": "Sit Teacher-Assigned Remedial / Make-Up Exam",
+    "rationale": "Delights educators and students by isolating make-up sittings from collective cohort rank.",
+    "responses": [
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 2},
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 4, "dys": 2},
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 2}
+    ]
+  },
+  {
+    "id": "UC-13",
+    "name": "Stream Integrity Telemetry & Anti-Bounce / 00:00 Auto-Submit",
+    "rationale": "Non-negotiable reliability baseline: lost answers at 00:00 or double-tap errors destroy user trust.",
+    "responses": [
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}
+    ]
+  },
+  {
+    "id": "UC-14",
+    "name": "Browse In-App Revision Library & Topic Remediation",
+    "rationale": "Nice-to-have secondary companion; students primarily value exam drills first, library cards second.",
+    "responses": [
+      {"func": 4, "dys": 3}, {"func": 3, "dys": 3}, {"func": 4, "dys": 2}, {"func": 5, "dys": 3},
+      {"func": 3, "dys": 3}, {"func": 4, "dys": 2}, {"func": 4, "dys": 3}, {"func": 3, "dys": 2},
+      {"func": 4, "dys": 3}, {"func": 4, "dys": 2}, {"func": 3, "dys": 3}, {"func": 4, "dys": 3}
+    ]
+  },
+  {
+    "id": "UC-15",
+    "name": "Enforce Post-Submit Marking Scheme Embargo",
+    "rationale": "Mandatory anti-harvesting protection for collective 8:00 a.m. mocks and paid teacher books.",
+    "responses": [
+      {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}
+    ]
+  },
+  {
+    "id": "UC-16",
+    "name": "Release Embargoed Marking Scheme (Manual or Scheduled)",
+    "rationale": "Linear satisfaction driver giving teachers exact pedagogical timing over solution reveal.",
+    "responses": [
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 2}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}
+    ]
+  },
+  {
+    "id": "UC-17",
+    "name": "Inspect Graded Script, Marking Points & Distractor Rationale",
+    "rationale": "Core linear differentiator over newsprint books: step-by-step marking points plus why chosen distractor failed.",
+    "responses": [
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 2}, {"func": 5, "dys": 1},
+      {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}
+    ]
+  },
+  {
+    "id": "UC-18",
+    "name": "Author, Import & Dry-Run Test Examination with KaTeX",
+    "rationale": "Linear performance driver for teacher productivity; dry-run scheme testing eliminates grading anxiety.",
+    "responses": [
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 2}
+    ]
+  },
+  {
+    "id": "UC-19",
+    "name": "Monitor Live Classroom Phones-Out SSE Grid",
+    "rationale": "Major delighter for tuition-center directors running synchronous in-person BYOD drills.",
+    "responses": [
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 2},
+      {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 1}, {"func": 5, "dys": 2},
+      {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 4, "dys": 2}, {"func": 5, "dys": 2}
+    ]
+  },
+  {
+    "id": "UC-20",
+    "name": "Inspect Simama Question Failure & Distractor Trend Analytics",
+    "rationale": "Signature pedagogical delighter: clusters canonical distractors across shuffled options for instant classroom debrief.",
+    "responses": [
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2},
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2},
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}
+    ]
+  },
+  {
+    "id": "UC-21",
+    "name": "Generate 1-Click Remedial Micro-Quiz from Failed Questions",
+    "rationale": "High-impact delighter turning Simama analytics into zero-prep remedial homework in 10 seconds.",
+    "responses": [
+      {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 3},
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 3},
+      {"func": 5, "dys": 2}, {"func": 4, "dys": 3}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}
+    ]
+  },
+  {
+    "id": "UC-22",
+    "name": "Export Merit List CSV/PDF & Parent WhatsApp Summaries",
+    "rationale": "Linear operational driver saving teachers hours of manual merit-sheet typing and parent messaging.",
+    "responses": [
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 2}, {"func": 5, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1}
+    ]
+  },
+  {
+    "id": "UC-23",
+    "name": "Purchase Digital Revision Book / Term Pass via M-Pesa STK Push",
+    "rationale": "Mandatory commercial baseline in Kenya; lacking instant M-Pesa STK Push blocks monetization.",
+    "responses": [
+      {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}
+    ]
+  },
+  {
+    "id": "UC-24",
+    "name": "Manage Institutional Seats, B2C Payouts & Governance",
+    "rationale": "Mandatory institutional scale baseline for tuition chains, creator payouts, and compliance.",
+    "responses": [
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 3, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}
+    ]
+  }
+]

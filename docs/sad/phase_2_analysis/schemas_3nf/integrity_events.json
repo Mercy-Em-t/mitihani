@@ -1,0 +1,31 @@
+{
+  "name": "integrity_events",
+  "attributes": [
+    "integrity_event_id",
+    "session_id",
+    "event_type",
+    "disposition",
+    "duration_ms",
+    "client_metadata_json",
+    "occurred_at"
+  ],
+  "primary_key": [
+    "integrity_event_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "integrity_event_id"
+      ],
+      "dependents": [
+        "session_id",
+        "event_type",
+        "disposition",
+        "duration_ms",
+        "client_metadata_json",
+        "occurred_at"
+      ]
+    }
+  ]
+}

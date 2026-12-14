@@ -1,0 +1,60 @@
+{
+  "model_name": "Level 1 DFD - Process 5.0: Process M-Pesa Commerce & Payouts",
+  "level": 1,
+  "parent_process": {
+    "id": "5.0",
+    "name": "Process M-Pesa Commerce & Payouts",
+    "inputs": [
+      "Book Checkout Request & M-Pesa Phone",
+      "Teacher Payout & Earnings Ledger Request",
+      "B2B Seat License Purchase Order",
+      "Signed Daraja STK & B2C Callback"
+    ],
+    "outputs": [
+      "STK Prompt & Unlocked Book Entitlement",
+      "Author Revenue Statement & Payout Confirmation",
+      "Institutional Seat Allocation Receipt",
+      "Daraja STK Push, Query & B2C Disbursement"
+    ]
+  },
+  "entities": [
+    { "id": "E1", "name": "Lecturer / Teacher" },
+    { "id": "E2", "name": "Student / Guest Candidate" },
+    { "id": "E4", "name": "Institution / Platform Admin" },
+    { "id": "E5", "name": "M-Pesa Daraja Gateway" }
+  ],
+  "stores": [
+    { "id": "D1", "name": "Users & Lecturer KYC Store" },
+    { "id": "D6", "name": "Subscriptions & Books Store" },
+    { "id": "D7", "name": "M-Pesa Ledger Store" }
+  ],
+  "processes": [
+    { "id": "5.1", "name": "Initiate M-Pesa STK Push" },
+    { "id": "5.2", "name": "Reconcile Idempotent Payment Callback" },
+    { "id": "5.3", "name": "Provision Book & Seat Entitlements" },
+    { "id": "5.4", "name": "Execute Locked B2C Author Payout" }
+  ],
+  "flows": [
+    { "from": "E2", "to": "5.1", "name": "Book Checkout Request & M-Pesa Phone" },
+    { "from": "E4", "to": "5.1", "name": "B2B Seat License Purchase Order" },
+    { "from": "D6", "to": "5.1", "name": "Catalog SKU & KES Price" },
+    { "from": "5.1", "to": "D7", "name": "Pending Checkout Request Record" },
+    { "from": "5.1", "to": "E5", "name": "Daraja STK Push, Query & B2C Disbursement" },
+
+    { "from": "E5", "to": "5.2", "name": "Signed Daraja STK & B2C Callback" },
+    { "from": "D7", "to": "5.2", "name": "Idempotency Checkout Key Check" },
+    { "from": "5.2", "to": "D7", "name": "Settled M-Pesa Receipt & Split Ledger" },
+    { "from": "5.2", "to": "5.3", "name": "Verified Payment Settlement Event" },
+
+    { "from": "5.3", "to": "D6", "name": "Active Book Subscription or B2B Seat Block" },
+    { "from": "5.3", "to": "E2", "name": "STK Prompt & Unlocked Book Entitlement" },
+    { "from": "5.3", "to": "E4", "name": "Institutional Seat Allocation Receipt" },
+
+    { "from": "E1", "to": "5.4", "name": "Teacher Payout & Earnings Ledger Request" },
+    { "from": "D1", "to": "5.4", "name": "Verified Lecturer Payout Destination" },
+    { "from": "D7", "to": "5.4", "name": "Locked Author Available Balance" },
+    { "from": "5.4", "to": "D7", "name": "Disbursed B2C Payout Debit" },
+    { "from": "5.4", "to": "D1", "name": "Payout Settlement Audit Entry" },
+    { "from": "5.4", "to": "E1", "name": "Author Revenue Statement & Payout Confirmation" }
+  ]
+}

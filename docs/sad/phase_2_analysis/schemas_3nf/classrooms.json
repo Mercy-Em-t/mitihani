@@ -1,0 +1,39 @@
+{
+  "name": "classrooms",
+  "attributes": [
+    "classroom_id",
+    "institution_id",
+    "lecturer_id",
+    "name",
+    "exam_level",
+    "subject",
+    "academic_year",
+    "classroom_pin_hash",
+    "pin_rotated_at",
+    "status",
+    "created_at"
+  ],
+  "primary_key": [
+    "classroom_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "classroom_id"
+      ],
+      "dependents": [
+        "institution_id",
+        "lecturer_id",
+        "name",
+        "exam_level",
+        "subject",
+        "academic_year",
+        "classroom_pin_hash",
+        "pin_rotated_at",
+        "status",
+        "created_at"
+      ]
+    }
+  ]
+}

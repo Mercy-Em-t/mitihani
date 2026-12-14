@@ -1,0 +1,28 @@
+# Dependencies & builds
+node_modules/
+dist/
+build/
+target/
+.gradle/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Databases & local logs
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.log
+
+# Python / QA artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS files
+.DS_Store
+Thumbs.db

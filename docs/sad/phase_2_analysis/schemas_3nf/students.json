@@ -1,0 +1,41 @@
+{
+  "name": "students",
+  "attributes": [
+    "student_id",
+    "full_name",
+    "email",
+    "phone_number",
+    "password_hash",
+    "admission_number",
+    "date_of_birth",
+    "guardian_phone",
+    "guardian_consent_status",
+    "guardian_consented_at",
+    "erasure_status",
+    "created_at"
+  ],
+  "primary_key": [
+    "student_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "student_id"
+      ],
+      "dependents": [
+        "full_name",
+        "email",
+        "phone_number",
+        "password_hash",
+        "admission_number",
+        "date_of_birth",
+        "guardian_phone",
+        "guardian_consent_status",
+        "guardian_consented_at",
+        "erasure_status",
+        "created_at"
+      ]
+    }
+  ]
+}

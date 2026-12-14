@@ -1,0 +1,57 @@
+{
+  "name": "exam_sessions",
+  "attributes": [
+    "session_id",
+    "exam_window_id",
+    "examination_id",
+    "student_id",
+    "guest_alias",
+    "owner_token_hash",
+    "attempt_kind",
+    "status",
+    "total_marks",
+    "awarded_marks",
+    "percentage_score",
+    "knec_grade",
+    "knec_points",
+    "integrity_status",
+    "overtime_seconds",
+    "share_id",
+    "share_enabled",
+    "started_at",
+    "expires_at",
+    "submitted_at"
+  ],
+  "primary_key": [
+    "session_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "session_id"
+      ],
+      "dependents": [
+        "exam_window_id",
+        "examination_id",
+        "student_id",
+        "guest_alias",
+        "owner_token_hash",
+        "attempt_kind",
+        "status",
+        "total_marks",
+        "awarded_marks",
+        "percentage_score",
+        "knec_grade",
+        "knec_points",
+        "integrity_status",
+        "overtime_seconds",
+        "share_id",
+        "share_enabled",
+        "started_at",
+        "expires_at",
+        "submitted_at"
+      ]
+    }
+  ]
+}

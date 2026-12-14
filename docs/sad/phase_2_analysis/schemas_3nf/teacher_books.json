@@ -1,0 +1,35 @@
+{
+  "name": "teacher_books",
+  "attributes": [
+    "teacher_book_id",
+    "lecturer_id",
+    "title",
+    "exam_level",
+    "subject",
+    "price_kes",
+    "status",
+    "published_at",
+    "created_at"
+  ],
+  "primary_key": [
+    "teacher_book_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "teacher_book_id"
+      ],
+      "dependents": [
+        "lecturer_id",
+        "title",
+        "exam_level",
+        "subject",
+        "price_kes",
+        "status",
+        "published_at",
+        "created_at"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,507 @@
+{
+  "schema_name": "mtihani_platform_3nf",
+  "standard": "Dennis, Wixom & Roth 5th Ed., Chapter 6 (1NF -> 2NF -> 3NF)",
+  "relations": [
+    {
+      "name": "institutions",
+      "attributes": [
+        "institution_id",
+        "institution_code",
+        "name",
+        "plan_tier",
+        "seat_limit",
+        "county",
+        "status",
+        "created_at"
+      ],
+      "primary_key": ["institution_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["institution_id"],
+          "dependents": ["institution_code", "name", "plan_tier", "seat_limit", "county", "status", "created_at"]
+        }
+      ]
+    },
+    {
+      "name": "lecturers",
+      "attributes": [
+        "lecturer_id",
+        "institution_id",
+        "full_name",
+        "email",
+        "phone_number",
+        "password_hash",
+        "tsc_number",
+        "kyc_document_ref",
+        "verification_status",
+        "verified_by_admin_id",
+        "verified_at",
+        "payout_phone",
+        "rev_share_tier_bps",
+        "created_at"
+      ],
+      "primary_key": ["lecturer_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["lecturer_id"],
+          "dependents": [
+            "institution_id", "full_name", "email", "phone_number", "password_hash",
+            "tsc_number", "kyc_document_ref", "verification_status", "verified_by_admin_id",
+            "verified_at", "payout_phone", "rev_share_tier_bps", "created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "students",
+      "attributes": [
+        "student_id",
+        "full_name",
+        "email",
+        "phone_number",
+        "password_hash",
+        "admission_number",
+        "date_of_birth",
+        "guardian_phone",
+        "guardian_consent_status",
+        "guardian_consented_at",
+        "erasure_status",
+        "created_at"
+      ],
+      "primary_key": ["student_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["student_id"],
+          "dependents": [
+            "full_name", "email", "phone_number", "password_hash", "admission_number",
+            "date_of_birth", "guardian_phone", "guardian_consent_status",
+            "guardian_consented_at", "erasure_status", "created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "classrooms",
+      "attributes": [
+        "classroom_id",
+        "institution_id",
+        "lecturer_id",
+        "name",
+        "exam_level",
+        "subject",
+        "academic_year",
+        "classroom_pin_hash",
+        "pin_rotated_at",
+        "status",
+        "created_at"
+      ],
+      "primary_key": ["classroom_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["classroom_id"],
+          "dependents": [
+            "institution_id", "lecturer_id", "name", "exam_level", "subject",
+            "academic_year", "classroom_pin_hash", "pin_rotated_at", "status", "created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "class_enrollments",
+      "attributes": [
+        "enrollment_id",
+        "classroom_id",
+        "student_id",
+        "invite_id",
+        "status",
+        "enrolled_at",
+        "revoked_at",
+        "revoked_by_lecturer_id"
+      ],
+      "primary_key": ["enrollment_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["enrollment_id"],
+          "dependents": [
+            "classroom_id", "student_id", "invite_id", "status",
+            "enrolled_at", "revoked_at", "revoked_by_lecturer_id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "classroom_invites",
+      "attributes": [
+        "invite_id",
+        "classroom_id",
+        "issued_by_lecturer_id",
+        "invite_token_hash",
+        "bound_admission_number",
+        "bound_email",
+        "bound_phone",
+        "max_uses",
+        "status",
+        "expires_at",
+        "claimed_by_student_id",
+        "claimed_at",
+        "created_at"
+      ],
+      "primary_key": ["invite_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["invite_id"],
+          "dependents": [
+            "classroom_id", "issued_by_lecturer_id", "invite_token_hash",
+            "bound_admission_number", "bound_email", "bound_phone", "max_uses",
+            "status", "expires_at", "claimed_by_student_id", "claimed_at", "created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "study_topics",
+      "attributes": [
+        "study_topic_id",
+        "exam_level",
+        "subject",
+        "topic_slug",
+        "title",
+        "key_points_json",
+        "exam_traps_json",
+        "worked_example_latex",
+        "diagram_spec_json",
+        "is_seeded",
+        "created_at"
+      ],
+      "primary_key": ["study_topic_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["study_topic_id"],
+          "dependents": [
+            "exam_level", "subject", "topic_slug", "title", "key_points_json",
+            "exam_traps_json", "worked_example_latex", "diagram_spec_json", "is_seeded", "created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "teacher_books",
+      "attributes": [
+        "teacher_book_id",
+        "lecturer_id",
+        "title",
+        "exam_level",
+        "subject",
+        "price_kes",
+        "status",
+        "published_at",
+        "created_at"
+      ],
+      "primary_key": ["teacher_book_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["teacher_book_id"],
+          "dependents": [
+            "lecturer_id", "title", "exam_level", "subject",
+            "price_kes", "status", "published_at", "created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "examinations",
+      "attributes": [
+        "examination_id",
+        "lecturer_id",
+        "teacher_book_id",
+        "source_exam_id",
+        "exam_code",
+        "title",
+        "exam_level",
+        "subject",
+        "duration_minutes",
+        "quick_question_count",
+        "is_public",
+        "is_remedial",
+        "version_number",
+        "published_at",
+        "created_at"
+      ],
+      "primary_key": ["examination_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["examination_id"],
+          "dependents": [
+            "lecturer_id", "teacher_book_id", "source_exam_id", "exam_code", "title",
+            "exam_level", "subject", "duration_minutes", "quick_question_count",
+            "is_public", "is_remedial", "version_number", "published_at", "created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "exam_questions",
+      "attributes": [
+        "question_id",
+        "examination_id",
+        "study_topic_id",
+        "sequence_no",
+        "question_type",
+        "prompt_latex",
+        "diagram_spec_json",
+        "marks",
+        "correct_option_id",
+        "marking_points_json",
+        "model_answer_latex",
+        "explanation_latex"
+      ],
+      "primary_key": ["question_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["question_id"],
+          "dependents": [
+            "examination_id", "study_topic_id", "sequence_no", "question_type",
+            "prompt_latex", "diagram_spec_json", "marks", "correct_option_id",
+            "marking_points_json", "model_answer_latex", "explanation_latex"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mcq_options",
+      "attributes": [
+        "mcq_option_id",
+        "question_id",
+        "canonical_label",
+        "option_text_latex",
+        "is_correct",
+        "distractor_rationale"
+      ],
+      "primary_key": ["mcq_option_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["mcq_option_id"],
+          "dependents": [
+            "question_id", "canonical_label", "option_text_latex",
+            "is_correct", "distractor_rationale"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "exam_windows",
+      "attributes": [
+        "exam_window_id",
+        "classroom_id",
+        "examination_id",
+        "created_by_lecturer_id",
+        "sitting_mode",
+        "opens_at",
+        "closes_at",
+        "embargo_enabled",
+        "scheme_release_at",
+        "manual_released_at",
+        "max_attempts",
+        "live_lobby_state",
+        "created_at"
+      ],
+      "primary_key": ["exam_window_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["exam_window_id"],
+          "dependents": [
+            "classroom_id", "examination_id", "created_by_lecturer_id", "sitting_mode",
+            "opens_at", "closes_at", "embargo_enabled", "scheme_release_at",
+            "manual_released_at", "max_attempts", "live_lobby_state", "created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "exam_sessions",
+      "attributes": [
+        "session_id",
+        "exam_window_id",
+        "examination_id",
+        "student_id",
+        "guest_alias",
+        "owner_token_hash",
+        "attempt_kind",
+        "status",
+        "total_marks",
+        "awarded_marks",
+        "percentage_score",
+        "knec_grade",
+        "knec_points",
+        "integrity_status",
+        "overtime_seconds",
+        "share_id",
+        "share_enabled",
+        "started_at",
+        "expires_at",
+        "submitted_at"
+      ],
+      "primary_key": ["session_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["session_id"],
+          "dependents": [
+            "exam_window_id", "examination_id", "student_id", "guest_alias",
+            "owner_token_hash", "attempt_kind", "status", "total_marks",
+            "awarded_marks", "percentage_score", "knec_grade", "knec_points",
+            "integrity_status", "overtime_seconds", "share_id", "share_enabled",
+            "started_at", "expires_at", "submitted_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "session_responses",
+      "attributes": [
+        "session_response_id",
+        "session_id",
+        "question_id",
+        "chosen_option_id",
+        "displayed_option_order_json",
+        "response_text",
+        "awarded_marks",
+        "is_correct",
+        "is_partial",
+        "grader_mode",
+        "answered_at"
+      ],
+      "primary_key": ["session_response_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["session_response_id"],
+          "dependents": [
+            "session_id", "question_id", "chosen_option_id", "displayed_option_order_json",
+            "response_text", "awarded_marks", "is_correct", "is_partial", "grader_mode", "answered_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "integrity_events",
+      "attributes": [
+        "integrity_event_id",
+        "session_id",
+        "event_type",
+        "disposition",
+        "duration_ms",
+        "client_metadata_json",
+        "occurred_at"
+      ],
+      "primary_key": ["integrity_event_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["integrity_event_id"],
+          "dependents": [
+            "session_id", "event_type", "disposition",
+            "duration_ms", "client_metadata_json", "occurred_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "subscriptions",
+      "attributes": [
+        "subscription_id",
+        "student_id",
+        "institution_id",
+        "teacher_book_id",
+        "plan_code",
+        "seat_quota",
+        "status",
+        "starts_at",
+        "expires_at",
+        "created_at"
+      ],
+      "primary_key": ["subscription_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["subscription_id"],
+          "dependents": [
+            "student_id", "institution_id", "teacher_book_id", "plan_code",
+            "seat_quota", "status", "starts_at", "expires_at", "created_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mpesa_transactions",
+      "attributes": [
+        "mpesa_transaction_id",
+        "subscription_id",
+        "student_id",
+        "lecturer_id",
+        "institution_id",
+        "tx_direction",
+        "checkout_request_id",
+        "mpesa_receipt_no",
+        "phone_number",
+        "amount_kes",
+        "author_share_kes",
+        "platform_fee_kes",
+        "status",
+        "result_code",
+        "created_at",
+        "settled_at"
+      ],
+      "primary_key": ["mpesa_transaction_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["mpesa_transaction_id"],
+          "dependents": [
+            "subscription_id", "student_id", "lecturer_id", "institution_id",
+            "tx_direction", "checkout_request_id", "mpesa_receipt_no", "phone_number",
+            "amount_kes", "author_share_kes", "platform_fee_kes", "status",
+            "result_code", "created_at", "settled_at"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "audit_logs",
+      "attributes": [
+        "audit_log_id",
+        "actor_role",
+        "actor_id",
+        "action_type",
+        "target_entity",
+        "target_id",
+        "payload_hash",
+        "metadata_json",
+        "created_at"
+      ],
+      "primary_key": ["audit_log_id"],
+      "has_repeating_groups": false,
+      "functional_dependencies": [
+        {
+          "determinant": ["audit_log_id"],
+          "dependents": [
+            "actor_role", "actor_id", "action_type", "target_entity",
+            "target_id", "payload_hash", "metadata_json", "created_at"
+          ]
+        }
+      ]
+    }
+  ]
+}

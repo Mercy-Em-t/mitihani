@@ -1,0 +1,57 @@
+{
+  "model_name": "Level 1 DFD - Process 1.0: Verify Lecturer & Govern Identity",
+  "level": 1,
+  "parent_process": {
+    "id": "1.0",
+    "name": "Verify Lecturer & Govern Identity",
+    "inputs": [
+      "Lecturer KYC Dossier & Credentials",
+      "KYC Approval & Erasure Directive",
+      "Student Profile & DOB Registration",
+      "Verified Guardian OTP Confirmation"
+    ],
+    "outputs": [
+      "Verified Lecturer JWT & KYC Status",
+      "Verification Queue & DPA Audit Report",
+      "Authenticated Student Token",
+      "Guardian Minor Consent OTP"
+    ]
+  },
+  "entities": [
+    { "id": "E1", "name": "Lecturer / Teacher" },
+    { "id": "E2", "name": "Student / Guest Candidate" },
+    { "id": "E3", "name": "Guardian (Minor Consent)" },
+    { "id": "E4", "name": "Institution / Platform Admin" }
+  ],
+  "stores": [
+    { "id": "D1", "name": "Users & Lecturer KYC Store" }
+  ],
+  "processes": [
+    { "id": "1.1", "name": "Register & Hash User Credentials" },
+    { "id": "1.2", "name": "Review Lecturer KYC Dossier" },
+    { "id": "1.3", "name": "Verify Minor Guardian OTP" },
+    { "id": "1.4", "name": "Execute DPA Erasure & Audit Log" }
+  ],
+  "flows": [
+    { "from": "E1", "to": "1.1", "name": "Lecturer KYC Dossier & Credentials" },
+    { "from": "E2", "to": "1.1", "name": "Student Profile & DOB Registration" },
+    { "from": "1.1", "to": "D1", "name": "Salted Credential & Pending Profile" },
+    { "from": "D1", "to": "1.1", "name": "User Identity & Role Record" },
+    { "from": "1.1", "to": "E2", "name": "Authenticated Student Token" },
+    { "from": "1.1", "to": "1.3", "name": "Under-18 Guardian Consent Trigger" },
+
+    { "from": "D1", "to": "1.2", "name": "Pending KYC Dossier Record" },
+    { "from": "1.2", "to": "E4", "name": "Verification Queue & DPA Audit Report" },
+    { "from": "E4", "to": "1.2", "name": "KYC Approval & Erasure Directive" },
+    { "from": "1.2", "to": "D1", "name": "Updated Verification Status" },
+    { "from": "1.2", "to": "E1", "name": "Verified Lecturer JWT & KYC Status" },
+    { "from": "1.2", "to": "1.4", "name": "KYC & Erasure Audit Event" },
+
+    { "from": "1.3", "to": "E3", "name": "Guardian Minor Consent OTP" },
+    { "from": "E3", "to": "1.3", "name": "Verified Guardian OTP Confirmation" },
+    { "from": "1.3", "to": "D1", "name": "Guardian Consent Timestamp" },
+    { "from": "1.3", "to": "1.4", "name": "Minor Consent Audit Event" },
+
+    { "from": "1.4", "to": "D1", "name": "Immutable Audit Log & PII Tombstone" }
+  ]
+}

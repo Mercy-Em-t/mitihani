@@ -1,0 +1,43 @@
+{
+  "name": "exam_windows",
+  "attributes": [
+    "exam_window_id",
+    "classroom_id",
+    "examination_id",
+    "created_by_lecturer_id",
+    "sitting_mode",
+    "opens_at",
+    "closes_at",
+    "embargo_enabled",
+    "scheme_release_at",
+    "manual_released_at",
+    "max_attempts",
+    "live_lobby_state",
+    "created_at"
+  ],
+  "primary_key": [
+    "exam_window_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "exam_window_id"
+      ],
+      "dependents": [
+        "classroom_id",
+        "examination_id",
+        "created_by_lecturer_id",
+        "sitting_mode",
+        "opens_at",
+        "closes_at",
+        "embargo_enabled",
+        "scheme_release_at",
+        "manual_released_at",
+        "max_attempts",
+        "live_lobby_state",
+        "created_at"
+      ]
+    }
+  ]
+}

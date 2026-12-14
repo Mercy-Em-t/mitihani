@@ -1,0 +1,41 @@
+{
+  "name": "exam_questions",
+  "attributes": [
+    "question_id",
+    "examination_id",
+    "study_topic_id",
+    "sequence_no",
+    "question_type",
+    "prompt_latex",
+    "diagram_spec_json",
+    "marks",
+    "correct_option_id",
+    "marking_points_json",
+    "model_answer_latex",
+    "explanation_latex"
+  ],
+  "primary_key": [
+    "question_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "question_id"
+      ],
+      "dependents": [
+        "examination_id",
+        "study_topic_id",
+        "sequence_no",
+        "question_type",
+        "prompt_latex",
+        "diagram_spec_json",
+        "marks",
+        "correct_option_id",
+        "marking_points_json",
+        "model_answer_latex",
+        "explanation_latex"
+      ]
+    }
+  ]
+}

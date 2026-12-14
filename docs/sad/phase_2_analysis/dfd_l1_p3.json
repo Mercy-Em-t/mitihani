@@ -1,0 +1,61 @@
+{
+  "model_name": "Level 1 DFD - Process 3.0: Deliver Exam Session & Enforce Embargo",
+  "level": 1,
+  "parent_process": {
+    "id": "3.0",
+    "name": "Deliver Exam Session & Enforce Embargo",
+    "inputs": [
+      "Session Start, Answers & Integrity Telemetry",
+      "Live Grid Subscription Request",
+      "AI Rubric Mark Allocation"
+    ],
+    "outputs": [
+      "Sanitized Shuffled Paper, Embargoed Slip & Study Notes",
+      "Live Phones-Out SSE Integrity Stream",
+      "Structured Answer & Rubric Prompt"
+    ]
+  },
+  "entities": [
+    { "id": "E1", "name": "Lecturer / Teacher" },
+    { "id": "E2", "name": "Student / Guest Candidate" },
+    { "id": "E6", "name": "Gemini AI Examiner" }
+  ],
+  "stores": [
+    { "id": "D2", "name": "Classrooms & Invites Store" },
+    { "id": "D3", "name": "Examinations & Topics Store" },
+    { "id": "D4", "name": "Exam Windows & Embargo Store" },
+    { "id": "D5", "name": "Exam Sessions & Responses Store" },
+    { "id": "D6", "name": "Subscriptions & Books Store" }
+  ],
+  "processes": [
+    { "id": "3.1", "name": "Start Session & Shuffle Options" },
+    { "id": "3.2", "name": "Capture Telemetry & Stream SSE" },
+    { "id": "3.3", "name": "Grade Script & Fallback AI" },
+    { "id": "3.4", "name": "Project Embargoed Result & Study Bridge" }
+  ],
+  "flows": [
+    { "from": "E2", "to": "3.1", "name": "Session Start, Answers & Integrity Telemetry" },
+    { "from": "D2", "to": "3.1", "name": "Active Membership Verification" },
+    { "from": "D4", "to": "3.1", "name": "Window Schedule & Attempt Check" },
+    { "from": "D6", "to": "3.1", "name": "Book Subscription Entitlement" },
+    { "from": "D3", "to": "3.1", "name": "Canonical Paper & Question Set" },
+    { "from": "3.1", "to": "D5", "name": "New Exam Session & Shuffled Option Order" },
+    { "from": "3.1", "to": "3.2", "name": "Client Integrity Events & Progress" },
+    { "from": "3.1", "to": "3.3", "name": "Submitted Answers & Timeout Flag" },
+
+    { "from": "E1", "to": "3.2", "name": "Live Grid Subscription Request" },
+    { "from": "3.2", "to": "D5", "name": "Persisted PREVENTED & BREACHED Events" },
+    { "from": "3.2", "to": "E1", "name": "Live Phones-Out SSE Integrity Stream" },
+
+    { "from": "D3", "to": "3.3", "name": "Canonical Option IDs & Marking Points" },
+    { "from": "D5", "to": "3.3", "name": "Session Telemetry & Existing Result" },
+    { "from": "3.3", "to": "E6", "name": "Structured Answer & Rubric Prompt" },
+    { "from": "E6", "to": "3.3", "name": "AI Rubric Mark Allocation" },
+    { "from": "3.3", "to": "D5", "name": "Graded Responses & KNEC Result" },
+    { "from": "3.3", "to": "3.4", "name": "Full Graded Result Record" },
+
+    { "from": "D4", "to": "3.4", "name": "Window End & Manual Release Timestamp" },
+    { "from": "D3", "to": "3.4", "name": "Revision StudyTopic Content" },
+    { "from": "3.4", "to": "E2", "name": "Sanitized Shuffled Paper, Embargoed Slip & Study Notes" }
+  ]
+}

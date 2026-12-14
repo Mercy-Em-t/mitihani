@@ -1,0 +1,51 @@
+{
+  "model_name": "Level 1 DFD - Process 4.0: Compute Simama Analytics & Remediation",
+  "level": 1,
+  "parent_process": {
+    "id": "4.0",
+    "name": "Compute Simama Analytics & Remediation",
+    "inputs": [
+      "Simama Analytics, Remedial & CSV Export Request",
+      "Branch Benchmark Rollup Request"
+    ],
+    "outputs": [
+      "Simama Distractor Heatmap, Merit CSV & Remedial Quiz",
+      "Cross-Branch Mastery Report"
+    ]
+  },
+  "entities": [
+    { "id": "E1", "name": "Lecturer / Teacher" },
+    { "id": "E4", "name": "Institution / Platform Admin" }
+  ],
+  "stores": [
+    { "id": "D2", "name": "Classrooms & Invites Store" },
+    { "id": "D3", "name": "Examinations & Topics Store" },
+    { "id": "D4", "name": "Exam Windows & Embargo Store" },
+    { "id": "D5", "name": "Exam Sessions & Responses Store" }
+  ],
+  "processes": [
+    { "id": "4.1", "name": "Aggregate Canonical Distractor Clusters" },
+    { "id": "4.2", "name": "Compute Topic Mastery Deltas" },
+    { "id": "4.3", "name": "Generate Remedial Micro-Quiz" },
+    { "id": "4.4", "name": "Export Merit CSV & WhatsApp Cards" }
+  ],
+  "flows": [
+    { "from": "E1", "to": "4.1", "name": "Simama Analytics, Remedial & CSV Export Request" },
+    { "from": "D5", "to": "4.1", "name": "Primary Cohort Canonical Responses" },
+    { "from": "D3", "to": "4.1", "name": "Option Rationales & Topic Tags" },
+    { "from": "D2", "to": "4.1", "name": "Classroom Ownership & Roster" },
+    { "from": "4.1", "to": "4.2", "name": "Per-Item Fail Rates & Simama List" },
+    { "from": "4.1", "to": "4.4", "name": "Cohort Item & Integrity Summary" },
+
+    { "from": "E4", "to": "4.2", "name": "Branch Benchmark Rollup Request" },
+    { "from": "4.2", "to": "E4", "name": "Cross-Branch Mastery Report" },
+    { "from": "4.2", "to": "4.3", "name": "Topics Below 60% Threshold" },
+
+    { "from": "4.3", "to": "D3", "name": "New Remedial Micro-Quiz Examination" },
+    { "from": "4.3", "to": "D4", "name": "Targeted Remedial Exam Window" },
+    { "from": "4.3", "to": "4.4", "name": "Remedial Draft & Target Student List" },
+
+    { "from": "D5", "to": "4.4", "name": "Final Candidate Scores & Breaches" },
+    { "from": "4.4", "to": "E1", "name": "Simama Distractor Heatmap, Merit CSV & Remedial Quiz" }
+  ]
+}

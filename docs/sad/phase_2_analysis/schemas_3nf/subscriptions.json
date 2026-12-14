@@ -1,0 +1,37 @@
+{
+  "name": "subscriptions",
+  "attributes": [
+    "subscription_id",
+    "student_id",
+    "institution_id",
+    "teacher_book_id",
+    "plan_code",
+    "seat_quota",
+    "status",
+    "starts_at",
+    "expires_at",
+    "created_at"
+  ],
+  "primary_key": [
+    "subscription_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "subscription_id"
+      ],
+      "dependents": [
+        "student_id",
+        "institution_id",
+        "teacher_book_id",
+        "plan_code",
+        "seat_quota",
+        "status",
+        "starts_at",
+        "expires_at",
+        "created_at"
+      ]
+    }
+  ]
+}

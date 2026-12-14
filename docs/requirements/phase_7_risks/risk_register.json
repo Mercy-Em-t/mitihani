@@ -1,0 +1,322 @@
+[
+  {
+    "id": "RSK-01",
+    "category": "Security / Anti-Harvesting",
+    "name": "First-Finisher Marking Scheme Leakage During Collective 8:00 AM Window",
+    "probability": 0.70,
+    "impact": 5.0,
+    "weight": 2.0,
+    "affected_ucs": ["UC-10", "UC-15", "UC-16"],
+    "mitigation": "Enforce server-side EMBARGOED state returning score-only receipt until teacher release or scheme_release_at passes."
+  },
+  {
+    "id": "RSK-02",
+    "category": "Security / Isolation",
+    "name": "Cross-Teacher Student Roster or Script Leakage via IDOR",
+    "probability": 0.35,
+    "impact": 5.0,
+    "weight": 2.5,
+    "affected_ucs": ["UC-06", "UC-09", "UC-20", "UC-22"],
+    "mitigation": "Enforce PostgreSQL RLS + mandatory service-layer teacherId/classroomId ownership predicates and automated negative IDOR CI tests."
+  },
+  {
+    "id": "RSK-03",
+    "category": "Trust / Identity",
+    "name": "Unverified Lecturer Impersonation or Fraudulent Exam Publishing",
+    "probability": 0.45,
+    "impact": 4.5,
+    "weight": 2.0,
+    "affected_ucs": ["UC-05", "UC-18", "UC-23"],
+    "mitigation": "Gate live classrooms and marketplace publishing behind Platform/Institution Admin KYC approval (TSC number or appointment letter)."
+  },
+  {
+    "id": "RSK-04",
+    "category": "Infrastructure / Concurrency",
+    "name": "8:00 AM Collective Exam Thundering-Herd DB Connection Pool Exhaustion",
+    "probability": 0.55,
+    "impact": 5.0,
+    "weight": 2.0,
+    "affected_ucs": ["UC-10", "UC-13", "UC-19"],
+    "mitigation": "Deploy PgBouncer transaction pooling, Redis caching for sanitized papers, and k6 5,000-VU 8:00 AM start-burst load tests."
+  },
+  {
+    "id": "RSK-05",
+    "category": "Financial / Payment",
+    "name": "Safaricom Daraja M-Pesa STK Callback Delay, Outage, or Duplicate Delivery",
+    "probability": 0.50,
+    "impact": 4.5,
+    "weight": 2.0,
+    "affected_ucs": ["UC-23", "UC-24"],
+    "mitigation": "Idempotent checkout_request_id ledger constraint, STK Query polling fallback after 15s, and callback IP/signature verification."
+  },
+  {
+    "id": "RSK-06",
+    "category": "Reliability / Frontend",
+    "name": "Stale Cached SPA Bundle Breaks KaTeX or Dynamic Chunks Mid-Exam",
+    "probability": 0.45,
+    "impact": 4.5,
+    "weight": 1.8,
+    "affected_ucs": ["UC-10", "UC-11", "UC-18"],
+    "mitigation": "Serve index.html with Cache-Control: no-store, wrap KaTeX/routes in Fail-Closed ErrorBoundary, and preserve answers in localStorage before reload."
+  },
+  {
+    "id": "RSK-07",
+    "category": "Legal / Compliance",
+    "name": "Kenya DPA 2019 Violation from Unconsented Under-18 Minor Data Processing",
+    "probability": 0.40,
+    "impact": 5.0,
+    "weight": 2.2,
+    "affected_ucs": ["UC-08", "UC-24"],
+    "mitigation": "Mandatory DOB age-gate on invite claim blocking classroom activation until verifiable guardian phone OTP consent is logged."
+  },
+  {
+    "id": "RSK-08",
+    "category": "Reliability / Assessment",
+    "name": "00:00 Timeout Auto-Submit Blocked by Incomplete-Paper Guard or Network Drop",
+    "probability": 0.40,
+    "impact": 5.0,
+    "weight": 2.0,
+    "affected_ucs": ["UC-10", "UC-13"],
+    "mitigation": "Bypass <50% guard when now >= expiresAt - 5000ms, autosave drafts locally, and run server-side expiry sweep job."
+  },
+  {
+    "id": "RSK-09",
+    "category": "Analytics / Pedagogy",
+    "name": "Shuffled MCQ Option Order Corrupts Simama Distractor Clustering",
+    "probability": 0.50,
+    "impact": 4.0,
+    "weight": 1.5,
+    "affected_ucs": ["UC-20", "UC-21"],
+    "mitigation": "Aggregate exclusively on canonical McqOption.id stored in userAnswer rather than display slot letters A/B/C/D."
+  },
+  {
+    "id": "RSK-10",
+    "category": "Security / Anti-Harvesting",
+    "name": "Automated Bot Scraping of Paid Revision Books & Worked Marking Schemes",
+    "probability": 0.45,
+    "impact": 4.0,
+    "weight": 1.8,
+    "affected_ucs": ["UC-11", "UC-17", "UC-23"],
+    "mitigation": "User-scoped sliding rate limits (<=30 scheme views/min), per-student scheme watermarks, and effort-gated self-paced unlock."
+  },
+  {
+    "id": "RSK-11",
+    "category": "Financial / Payouts",
+    "name": "Concurrent M-Pesa B2C Payout Race Condition Over-Disbursing Teacher Balance",
+    "probability": 0.25,
+    "impact": 5.0,
+    "weight": 2.5,
+    "affected_ucs": ["UC-24"],
+    "mitigation": "Wrap payout sweeps in PostgreSQL SELECT FOR UPDATE pessimistic locks transitioning balance to PAYOUT_IN_FLIGHT."
+  },
+  {
+    "id": "RSK-12",
+    "category": "Access Control",
+    "name": "Forwarded Classroom Invite Link Allows Unauthorized Outsiders to Join Class",
+    "probability": 0.60,
+    "impact": 3.5,
+    "weight": 1.5,
+    "affected_ucs": ["UC-07", "UC-08"],
+    "mitigation": "Bind single-use invite tokens to target phone/admission number + 72h TTL + rotating 6-digit Classroom PIN."
+  },
+  {
+    "id": "RSK-13",
+    "category": "AI / Economics",
+    "name": "Gemini AI API Latency Spike or Token Cost Overrun on Structured Grading",
+    "probability": 0.45,
+    "impact": 4.0,
+    "weight": 1.5,
+    "affected_ucs": ["UC-10", "UC-11", "UC-18"],
+    "mitigation": "Hard 8,000ms AbortController timeout, per-tenant daily AI cap, and deterministic RubricGrader fallback."
+  },
+  {
+    "id": "RSK-14",
+    "category": "Usability / Assessment",
+    "name": "Accidental Mobile Double-Tap Submits Blank or Half-Finished Exam",
+    "probability": 0.55,
+    "impact": 3.5,
+    "weight": 1.2,
+    "affected_ucs": ["UC-13"],
+    "mitigation": "Single-flight client submit lock, idempotent server result cache, and explicit unanswered-question confirmation modal."
+  },
+  {
+    "id": "RSK-15",
+    "category": "Security / Integrity",
+    "name": "Simultaneous Multi-Device Login Sharing During Collective Exam Window",
+    "probability": 0.45,
+    "impact": 4.0,
+    "weight": 1.5,
+    "affected_ucs": ["UC-10", "UC-13"],
+    "mitigation": "Single-active-device session binding per scheduled_test_id that blocks concurrent login or flags prior session."
+  },
+  {
+    "id": "RSK-16",
+    "category": "Legal / IP",
+    "name": "Teacher Uploads Copyrighted Third-Party Publisher Book (e.g. Jesma/KNEC Scan)",
+    "probability": 0.40,
+    "impact": 4.5,
+    "weight": 1.6,
+    "affected_ucs": ["UC-18", "UC-24"],
+    "mitigation": "Mandatory originality attestation on publish, takedown SLA workflow for Platform Admin, and author payout escrow hold."
+  },
+  {
+    "id": "RSK-17",
+    "category": "Architecture / Coupling",
+    "name": "Teacher Analytics or Authoring Code Leaks Into Student Bundle or Routes",
+    "probability": 0.30,
+    "impact": 4.0,
+    "weight": 1.5,
+    "affected_ucs": ["UC-06", "UC-18", "UC-20"],
+    "mitigation": "Enforce ESLint/dependency-cruiser boundary guards and separate Vite code-split chunks for /teacher/* and /student/*."
+  },
+  {
+    "id": "RSK-18",
+    "category": "Integrity / Data Consistency",
+    "name": "Mid-Exam Teacher Question Edit Corrupts In-Flight Student Grading",
+    "probability": 0.35,
+    "impact": 4.5,
+    "weight": 1.5,
+    "affected_ucs": ["UC-10", "UC-18"],
+    "mitigation": "Snapshot immutable paper_version_id onto every ExamSession at start time."
+  },
+  {
+    "id": "RSK-19",
+    "category": "Infrastructure / Real-Time",
+    "name": "SSE Connection Dropouts Degrade Live Phones-Out Classroom Invigilation",
+    "probability": 0.50,
+    "impact": 3.0,
+    "weight": 1.2,
+    "affected_ucs": ["UC-19"],
+    "mitigation": "Automatic EventSource exponential backoff reconnect + snapshot state hydration on reconnect."
+  },
+  {
+    "id": "RSK-20",
+    "category": "Analytics / Integrity",
+    "name": "Remedial Make-Up Scores Contaminate Primary Collective Class Merit Ranks",
+    "probability": 0.40,
+    "impact": 3.5,
+    "weight": 1.4,
+    "affected_ucs": ["UC-12", "UC-20", "UC-22"],
+    "mitigation": "Segregate attempt_kind (collective vs normal vs remedial) in all cohort queries and Simama primary aggregations."
+  },
+  {
+    "id": "RSK-21",
+    "category": "Security / Privacy",
+    "name": "Public /share/:shareId Card Leaks Private Student Integrity Events or Phone PII",
+    "probability": 0.25,
+    "impact": 4.5,
+    "weight": 1.6,
+    "affected_ucs": ["UC-03", "UC-04"],
+    "mitigation": "Explicit PublicShareCard DTO projection omitting events[], phone, admissionNumber, and honoring displayName alias."
+  },
+  {
+    "id": "RSK-22",
+    "category": "Security / Export",
+    "name": "CSV Formula Injection via Malicious Student Name in Merit List Export",
+    "probability": 0.30,
+    "impact": 3.5,
+    "weight": 1.3,
+    "affected_ucs": ["UC-22"],
+    "mitigation": "Prefix leading =, +, -, @ characters with single-quote escape alongside RFC-4180 quoting in exportResultsCsv."
+  },
+  {
+    "id": "RSK-23",
+    "category": "Commercial / B2B",
+    "name": "Tuition Center Exceeds Purchased Seat Cap via Unbounded Invites",
+    "probability": 0.40,
+    "impact": 3.5,
+    "weight": 1.3,
+    "affected_ucs": ["UC-07", "UC-24"],
+    "mitigation": "Atomic seat_count check inside PostgreSQL transaction before issuing or activating classroom memberships."
+  },
+  {
+    "id": "RSK-24",
+    "category": "Security / Forgery",
+    "name": "Photoshopped Fake Mtihani Clean-Run Result Slip Circulated on Social Media",
+    "probability": 0.35,
+    "impact": 3.0,
+    "weight": 1.2,
+    "affected_ucs": ["UC-03", "UC-04"],
+    "mitigation": "Embed scannable QR code + cryptographic verification code resolving live against GET /api/share/:shareId."
+  },
+  {
+    "id": "RSK-25",
+    "category": "Network / Mobile",
+    "name": "3G Rural Latency Causes Viral Guest Challenge Abandonment (>2.5s Load)",
+    "probability": 0.50,
+    "impact": 3.0,
+    "weight": 1.2,
+    "affected_ucs": ["UC-01", "UC-02", "UC-04"],
+    "mitigation": "Enforce <=250 KB gzipped critical bundle budget, inline critical CSS, and lazy-load secondary teacher/canvas modules."
+  },
+  {
+    "id": "RSK-26",
+    "category": "Access Control / Lifecycle",
+    "name": "Revoked Student Retains Cached JWT Access to Classroom Exams",
+    "probability": 0.30,
+    "impact": 4.0,
+    "weight": 1.5,
+    "affected_ucs": ["UC-09", "UC-10"],
+    "mitigation": "Check live classroom_memberships.status == ACTIVE on every exam start/telemetry/scheme endpoint (cached in Redis with instant invalidation)."
+  },
+  {
+    "id": "RSK-27",
+    "category": "Pedagogy / Grading",
+    "name": "Structured Numeric Grader Rejects Valid Kenyan Mixed-Fraction or Unit Notation",
+    "probability": 0.35,
+    "impact": 3.0,
+    "weight": 1.2,
+    "affected_ucs": ["UC-11", "UC-18"],
+    "mitigation": "Expand RubricGrader.extractNumericValues test suite + mandatory teacher 'Test My Marking Scheme' dry-run preview."
+  },
+  {
+    "id": "RSK-28",
+    "category": "Compliance / Audit",
+    "name": "Disputed Teacher Grade Override or Embargo Release Lacks Audit Evidence",
+    "probability": 0.25,
+    "impact": 3.5,
+    "weight": 1.3,
+    "affected_ucs": ["UC-16", "UC-22"],
+    "mitigation": "Write append-only audit_logs rows recording actor_id, old_value, new_value, justification, and UTC timestamp."
+  },
+  {
+    "id": "RSK-29",
+    "category": "Infrastructure / Messaging",
+    "name": "SMS/WhatsApp OTP Delivery Failure Blocks Minor Consent or Student Login",
+    "probability": 0.35,
+    "impact": 3.5,
+    "weight": 1.3,
+    "affected_ucs": ["UC-08"],
+    "mitigation": "Dual-channel OTP routing (WhatsApp Cloud API + Africa's Talking SMS automatic failover)."
+  },
+  {
+    "id": "RSK-30",
+    "category": "Product / Viral Loop",
+    "name": "Low Share-to-Click Conversion on /share/:shareId Without Dynamic OG Images",
+    "probability": 0.55,
+    "impact": 2.5,
+    "weight": 1.1,
+    "affected_ucs": ["UC-03", "UC-04"],
+    "mitigation": "Server-side OG meta injection + 1200x630 satori/resvg PNG card generation before SPA fallback."
+  },
+  {
+    "id": "RSK-31",
+    "category": "Curriculum / Alignment",
+    "name": "CBC KPSEA/KJSEA Strands Mismatched With Legacy 8-4-4 Grade Scale",
+    "probability": 0.30,
+    "impact": 3.0,
+    "weight": 1.1,
+    "affected_ucs": ["UC-01", "UC-18", "UC-22"],
+    "mitigation": "Conditional curriculum formatter displaying KNEC 12-point grades for KCPE/KCSE and CBC competency bands for KPSEA/KJSEA."
+  },
+  {
+    "id": "RSK-32",
+    "category": "Security / Timing",
+    "name": "Client Clock Manipulation Attempts to Extend Exam Timer Past 00:00",
+    "probability": 0.35,
+    "impact": 3.5,
+    "weight": 1.2,
+    "affected_ucs": ["UC-10", "UC-13"],
+    "mitigation": "All expiresAt validation and overtimeSeconds calculation computed strictly from server UTC clock."
+  }
+]

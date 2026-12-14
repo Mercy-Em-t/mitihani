@@ -1,0 +1,35 @@
+{
+  "name": "audit_logs",
+  "attributes": [
+    "audit_log_id",
+    "actor_role",
+    "actor_id",
+    "action_type",
+    "target_entity",
+    "target_id",
+    "payload_hash",
+    "metadata_json",
+    "created_at"
+  ],
+  "primary_key": [
+    "audit_log_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "audit_log_id"
+      ],
+      "dependents": [
+        "actor_role",
+        "actor_id",
+        "action_type",
+        "target_entity",
+        "target_id",
+        "payload_hash",
+        "metadata_json",
+        "created_at"
+      ]
+    }
+  ]
+}

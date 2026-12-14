@@ -1,0 +1,33 @@
+{
+  "name": "class_enrollments",
+  "attributes": [
+    "enrollment_id",
+    "classroom_id",
+    "student_id",
+    "invite_id",
+    "status",
+    "enrolled_at",
+    "revoked_at",
+    "revoked_by_lecturer_id"
+  ],
+  "primary_key": [
+    "enrollment_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "enrollment_id"
+      ],
+      "dependents": [
+        "classroom_id",
+        "student_id",
+        "invite_id",
+        "status",
+        "enrolled_at",
+        "revoked_at",
+        "revoked_by_lecturer_id"
+      ]
+    }
+  ]
+}

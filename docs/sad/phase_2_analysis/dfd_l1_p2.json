@@ -1,0 +1,61 @@
+{
+  "model_name": "Level 1 DFD - Process 2.0: Provision Classrooms & Exam Windows",
+  "level": 1,
+  "parent_process": {
+    "id": "2.0",
+    "name": "Provision Classrooms & Exam Windows",
+    "inputs": [
+      "Classroom Config, Bound Invite & Exam Paper",
+      "Bound Invite Token & Classroom PIN",
+      "Institutional Seat Cap & Bulk Roster"
+    ],
+    "outputs": [
+      "Classroom PIN, Invite Link & Dry-Run Result",
+      "Enrollment Confirmation & Window Schedule",
+      "Branch Utilization & Roster Status"
+    ]
+  },
+  "entities": [
+    { "id": "E1", "name": "Lecturer / Teacher" },
+    { "id": "E2", "name": "Student / Guest Candidate" },
+    { "id": "E4", "name": "Institution / Platform Admin" }
+  ],
+  "stores": [
+    { "id": "D1", "name": "Users & Lecturer KYC Store" },
+    { "id": "D2", "name": "Classrooms & Invites Store" },
+    { "id": "D3", "name": "Examinations & Topics Store" },
+    { "id": "D4", "name": "Exam Windows & Embargo Store" },
+    { "id": "D6", "name": "Subscriptions & Books Store" }
+  ],
+  "processes": [
+    { "id": "2.1", "name": "Create Classroom & Issue Bound Invite" },
+    { "id": "2.2", "name": "Claim Bound Invite & Revoke Membership" },
+    { "id": "2.3", "name": "Author Paper & Snapshot Version" },
+    { "id": "2.4", "name": "Schedule Exam Window & Release Scheme" }
+  ],
+  "flows": [
+    { "from": "E1", "to": "2.1", "name": "Classroom Config, Bound Invite & Exam Paper" },
+    { "from": "E4", "to": "2.1", "name": "Institutional Seat Cap & Bulk Roster" },
+    { "from": "D1", "to": "2.1", "name": "Verified Lecturer Status" },
+    { "from": "D6", "to": "2.1", "name": "Institutional Seat Quota" },
+    { "from": "2.1", "to": "D2", "name": "Isolated Classroom & Bound Single-Use Invite" },
+    { "from": "2.1", "to": "E1", "name": "Classroom PIN, Invite Link & Dry-Run Result" },
+    { "from": "2.1", "to": "E4", "name": "Branch Utilization & Roster Status" },
+    { "from": "2.1", "to": "2.3", "name": "Teacher Exam Paper Draft" },
+
+    { "from": "E2", "to": "2.2", "name": "Bound Invite Token & Classroom PIN" },
+    { "from": "D2", "to": "2.2", "name": "Pending Bound Invite Record" },
+    { "from": "D1", "to": "2.2", "name": "Student Age & Guardian Consent Status" },
+    { "from": "2.2", "to": "D2", "name": "Active or Revoked Enrollment Row" },
+    { "from": "2.2", "to": "D1", "name": "Enrollment Mutation Audit Log" },
+    { "from": "2.2", "to": "E2", "name": "Enrollment Confirmation & Window Schedule" },
+
+    { "from": "2.3", "to": "D3", "name": "Validated Immutable Paper Version" },
+    { "from": "D3", "to": "2.3", "name": "Paper Questions & Rubric Schema" },
+    { "from": "2.3", "to": "2.4", "name": "Published Paper Version ID" },
+
+    { "from": "2.4", "to": "D4", "name": "8AM Window Lock & Manual Release Flag" },
+    { "from": "D4", "to": "2.4", "name": "Current Window Embargo Status" },
+    { "from": "2.4", "to": "D1", "name": "Scheme Release Audit Event" }
+  ]
+}

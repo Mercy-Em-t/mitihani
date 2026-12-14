@@ -1,0 +1,29 @@
+{
+  "name": "mcq_options",
+  "attributes": [
+    "mcq_option_id",
+    "question_id",
+    "canonical_label",
+    "option_text_latex",
+    "is_correct",
+    "distractor_rationale"
+  ],
+  "primary_key": [
+    "mcq_option_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "mcq_option_id"
+      ],
+      "dependents": [
+        "question_id",
+        "canonical_label",
+        "option_text_latex",
+        "is_correct",
+        "distractor_rationale"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "study_topics",
+  "attributes": [
+    "study_topic_id",
+    "exam_level",
+    "subject",
+    "topic_slug",
+    "title",
+    "key_points_json",
+    "exam_traps_json",
+    "worked_example_latex",
+    "diagram_spec_json",
+    "is_seeded",
+    "created_at"
+  ],
+  "primary_key": [
+    "study_topic_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "study_topic_id"
+      ],
+      "dependents": [
+        "exam_level",
+        "subject",
+        "topic_slug",
+        "title",
+        "key_points_json",
+        "exam_traps_json",
+        "worked_example_latex",
+        "diagram_spec_json",
+        "is_seeded",
+        "created_at"
+      ]
+    }
+  ]
+}

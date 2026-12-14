@@ -1,0 +1,47 @@
+{
+  "name": "examinations",
+  "attributes": [
+    "examination_id",
+    "lecturer_id",
+    "teacher_book_id",
+    "source_exam_id",
+    "exam_code",
+    "title",
+    "exam_level",
+    "subject",
+    "duration_minutes",
+    "quick_question_count",
+    "is_public",
+    "is_remedial",
+    "version_number",
+    "published_at",
+    "created_at"
+  ],
+  "primary_key": [
+    "examination_id"
+  ],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": [
+        "examination_id"
+      ],
+      "dependents": [
+        "lecturer_id",
+        "teacher_book_id",
+        "source_exam_id",
+        "exam_code",
+        "title",
+        "exam_level",
+        "subject",
+        "duration_minutes",
+        "quick_question_count",
+        "is_public",
+        "is_remedial",
+        "version_number",
+        "published_at",
+        "created_at"
+      ]
+    }
+  ]
+}
