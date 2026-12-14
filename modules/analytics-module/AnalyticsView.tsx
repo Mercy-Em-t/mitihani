@@ -6,34 +6,85 @@ import {
   Lock,
   ShieldCheck,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   isAnalyticsPayloadPiiFree,
-  SEED_AGENT_RECOMMENDATIONS,
-  SEED_ANOMALY_ALERTS,
-  SEED_FUNNEL_STAGES,
-  SEED_QUESTION_FRICTION,
   type AdrTrack,
   type AgentAdrRecommendation,
+  type AnomalyAlert,
+  type FunnelStageMetric,
+  type QuestionFrictionMetric,
   type RecommendationStatus,
 } from '../core-engine/index.ts';
+import { fetchAnalyticsDashboard } from '../../src/lib/api.ts';
 
-export function AnalyticsView() {
-  const [recommendations, setRecommendations] = useState<AgentAdrRecommendation[]>(
-    SEED_AGENT_RECOMMENDATIONS
-  );
+interface AnalyticsViewProps {
+  token: string | null;
+}
+
+export function AnalyticsView({ token }: AnalyticsViewProps) {
+  const [funnel, setFunnel] = useState<FunnelStageMetric[]>([]);
+  const [friction, setFriction] = useState<QuestionFrictionMetric[]>([]);
+  const [anomalies, setAnomalies] = useState<AnomalyAlert[]>([]);
+  const [recommendations, setRecommendations] = useState<AgentAdrRecommendation[]>([]);
   const [trackFilter, setTrackFilter] = useState<'ALL' | AdrTrack>('ALL');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchAnalyticsDashboard(token);
+      setFunnel(data.funnel);
+      setFriction(data.friction);
+      setAnomalies(data.anomalies);
+      setRecommendations(data.recommendations);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Failed to load Analytics View'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   const piiFreeVerified = useMemo(
     () =>
       isAnalyticsPayloadPiiFree({
-        funnel: SEED_FUNNEL_STAGES,
-        friction: SEED_QUESTION_FRICTION,
-        anomalies: SEED_ANOMALY_ALERTS,
+        funnel,
+        friction,
+        anomalies,
         recommendations,
       }),
-    [recommendations]
+    [anomalies, friction, funnel, recommendations]
   );
+
+  if (loading) {
+    return (
+      <section className="mx-auto max-w-6xl px-4 py-10">
+        <div className="h-44 animate-pulse rounded-2xl bg-[#FFFDF8]" />
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="mx-auto max-w-4xl px-4 py-10">
+        <div className="rounded-2xl border-2 border-[#B91C1C] bg-[#FFFDF8] p-6 text-sm text-[#B91C1C]">
+          {error}
+        </div>
+      </section>
+    );
+  }
 
   const cycleStatus = (id: string) => {
     const order: RecommendationStatus[] = ['OPEN', 'SCHEDULED', 'SHIPPED'];
@@ -52,7 +103,6 @@ export function AnalyticsView() {
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-      {/* Masthead + Zero-PII Badge */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border-2 border-[#14181F] bg-[#FFFDF8] p-6 shadow-[4px_4px_0px_#14181F] lg:flex-row lg:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -66,56 +116,46 @@ export function AnalyticsView() {
             </span>
           </div>
           <h1 className="mt-2 font-editorial text-3xl font-bold text-[#14181F]">
-            Interaction Patterns &amp; Autonomous Analytics Agent
+            Live Zero-PII Interaction Patterns &amp; Analytics Agent
           </h1>
           <p className="mt-1 text-sm text-[#434B56]">
-            Tracks pseudonymized student/teacher journeys, option-flip hesitation,
-            anomaly triggers, and weekly Additive / Deductive / Reinforcement actions.
+            Queried live from `interaction_events` &amp; `session_responses` using
+            HMAC actor pseudonyms with zero student PII.
           </p>
         </div>
-
         <div className="rounded-xl border border-[#14181F]/15 bg-[#F7F4EC] px-4 py-3 text-xs">
           <p className="flex items-center gap-1.5 font-code font-bold text-[#14181F]">
             <ShieldCheck className="h-4 w-4 text-[#0B6E4F]" />
             Kenya DPA Guardrail Active
           </p>
           <p className="mt-1 text-[#525C6A]">
-            Names, emails, phones &amp; AdmNos are stripped before query access.
+            Names, emails, phones &amp; AdmNos are excluded by design.
           </p>
         </div>
       </div>
 
-      {/* Funnel Conversion */}
       <div className="rounded-2xl border-2 border-[#14181F] bg-[#FFFDF8] p-5">
         <h2 className="flex items-center gap-2 font-editorial text-xl font-bold text-[#14181F]">
           <Activity className="h-5 w-5 text-[#0B6E4F]" />
-          Pseudonymous Student &amp; Viral Challenge Funnel (Last 7 Days)
+          Live Pseudonymous Funnel (`interaction_events`)
         </h2>
         <div className="mt-4 space-y-2.5">
-          {SEED_FUNNEL_STAGES.map((stage) => (
+          {funnel.map((stage) => (
             <div key={stage.stage} className="space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-[#14181F]">
                   {stage.label}{' '}
-                  <span className="font-code text-[#525C6A]">
-                    ({stage.stage})
-                  </span>
+                  <span className="font-code text-[#525C6A]">({stage.stage})</span>
                 </span>
                 <span className="font-code font-bold text-[#14181F]">
-                  {stage.actorCount.toLocaleString()} actors •{' '}
+                  {stage.actorCount} actors •{' '}
                   <span className="text-[#0B6E4F]">{stage.conversionPct}%</span>
-                  {stage.dropOffPct > 0 && (
-                    <span className="text-[#B91C1C]">
-                      {' '}
-                      (-{stage.dropOffPct}% step drop)
-                    </span>
-                  )}
                 </span>
               </div>
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F7F4EC]">
                 <div
                   className="h-full rounded-full bg-[#0B6E4F]"
-                  style={{ width: `${Math.min(100, stage.conversionPct)}%` }}
+                  style={{ width: `${Math.min(100, Math.max(4, stage.conversionPct))}%` }}
                 />
               </div>
             </div>
@@ -123,11 +163,10 @@ export function AnalyticsView() {
         </div>
       </div>
 
-      {/* Cognitive Friction Table + Active Anomalies */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_1fr]">
         <div className="rounded-2xl border-2 border-[#14181F] bg-[#FFFDF8] p-5">
           <h2 className="font-editorial text-xl font-bold text-[#14181F]">
-            Question Dwell Time &amp; Option-Flip Hesitation
+            Live SQL Question Fail Rate &amp; Cognitive Friction
           </h2>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -136,12 +175,11 @@ export function AnalyticsView() {
                   <th className="py-2 pr-3">Item</th>
                   <th className="py-2 pr-3">Fail %</th>
                   <th className="py-2 pr-3">Median Dwell</th>
-                  <th className="py-2 pr-3">Flipped Ans</th>
                   <th className="py-2">Right→Wrong</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#14181F]/10">
-                {SEED_QUESTION_FRICTION.map((row) => (
+                {friction.map((row) => (
                   <tr key={row.questionNumber}>
                     <td className="py-2.5 pr-3">
                       <span className="font-code font-bold text-[#14181F]">
@@ -152,12 +190,7 @@ export function AnalyticsView() {
                     <td className="py-2.5 pr-3 font-code font-bold text-[#B91C1C]">
                       {row.failRatePct}%
                     </td>
-                    <td className="py-2.5 pr-3 font-code">
-                      {row.medianDwellSec}s
-                    </td>
-                    <td className="py-2.5 pr-3 font-code">
-                      {row.optionChangeRatePct}%
-                    </td>
+                    <td className="py-2.5 pr-3 font-code">{row.medianDwellSec}s</td>
                     <td className="py-2.5 font-code font-bold text-[#92620A]">
                       {row.rightToWrongFlipPct}%
                     </td>
@@ -174,7 +207,7 @@ export function AnalyticsView() {
             Triggered Anomaly Alerts
           </h2>
           <div className="mt-4 space-y-3">
-            {SEED_ANOMALY_ALERTS.map((anom) => (
+            {anomalies.map((anom) => (
               <div
                 key={anom.id}
                 className="rounded-xl border border-[#14181F]/15 bg-[#F7F4EC]/70 p-3.5"
@@ -183,39 +216,23 @@ export function AnalyticsView() {
                   <span className="font-code text-xs font-bold text-[#14181F]">
                     {anom.id}
                   </span>
-                  <span
-                    className={`rounded px-2 py-0.5 font-code text-[10px] font-bold ${
-                      anom.severity === 'HIGH'
-                        ? 'bg-[#B91C1C]/15 text-[#B91C1C]'
-                        : anom.severity === 'MEDIUM'
-                          ? 'bg-[#C58B1E]/20 text-[#92620A]'
-                          : 'bg-[#0B6E4F]/15 text-[#0B6E4F]'
-                    }`}
-                  >
+                  <span className="rounded bg-[#B91C1C]/15 px-2 py-0.5 font-code text-[10px] font-bold text-[#B91C1C]">
                     {anom.severity}
                   </span>
                 </div>
-                <p className="mt-1 text-xs font-bold text-[#14181F]">
-                  {anom.title}
-                </p>
-                <p className="mt-1 text-[11px] text-[#434B56]">
-                  {anom.metricSummary}
-                </p>
-                <p className="mt-1.5 font-code text-[11px] text-[#0B6E4F]">
-                  Action: {anom.recommendedAction}
-                </p>
+                <p className="mt-1 text-xs font-bold text-[#14181F]">{anom.title}</p>
+                <p className="mt-1 text-[11px] text-[#434B56]">{anom.metricSummary}</p>
               </div>
             ))}
           </div>
         </div>
       </div>
 
-      {/* Autonomous Analytics Agent Weekly ADR Report */}
       <div className="rounded-2xl border-2 border-[#14181F] bg-[#FFFDF8] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 font-editorial text-xl font-bold text-[#14181F]">
             <Bot className="h-5 w-5 text-[#0B6E4F]" />
-            Autonomous Agent Weekly ADR Briefing (`mtihani-analytics-reporter`)
+            Autonomous Agent Weekly ADR Briefing
           </h2>
           <div className="inline-flex items-center gap-1 rounded-lg border border-[#14181F]/20 bg-[#F7F4EC] p-0.5 font-code text-xs">
             <Filter className="ml-2 h-3.5 w-3.5 text-[#525C6A]" />
@@ -226,9 +243,7 @@ export function AnalyticsView() {
                   type="button"
                   onClick={() => setTrackFilter(t)}
                   className={`rounded-md px-2.5 py-1 font-semibold cursor-pointer ${
-                    trackFilter === t
-                      ? 'bg-[#14181F] text-[#FFFDF8]'
-                      : 'text-[#525C6A]'
+                    trackFilter === t ? 'bg-[#14181F] text-[#FFFDF8]' : 'text-[#525C6A]'
                   }`}
                 >
                   {t}
@@ -237,7 +252,6 @@ export function AnalyticsView() {
             )}
           </div>
         </div>
-
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
           {visibleRecs.map((rec) => (
             <article
@@ -252,14 +266,7 @@ export function AnalyticsView() {
                   <button
                     type="button"
                     onClick={() => cycleStatus(rec.id)}
-                    className={`rounded px-2 py-0.5 font-code text-[10px] font-bold cursor-pointer ${
-                      rec.status === 'SHIPPED'
-                        ? 'bg-[#0B6E4F]/15 text-[#0B6E4F]'
-                        : rec.status === 'SCHEDULED'
-                          ? 'bg-[#C58B1E]/20 text-[#92620A]'
-                          : 'border border-[#14181F]/25 bg-[#FFFDF8] text-[#14181F]'
-                    }`}
-                    title="Click to cycle tracking status"
+                    className="rounded border border-[#14181F]/25 bg-[#FFFDF8] px-2 py-0.5 font-code text-[10px] font-bold cursor-pointer"
                   >
                     {rec.status}
                   </button>
@@ -267,12 +274,10 @@ export function AnalyticsView() {
                 <h3 className="mt-2.5 font-editorial text-lg font-bold text-[#14181F]">
                   {rec.title}
                 </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#434B56]">
-                  <strong>Observed Evidence:</strong> {rec.evidence}
-                </p>
+                <p className="mt-1.5 text-xs text-[#434B56]">{rec.evidence}</p>
               </div>
               <p className="mt-3 border-t border-[#14181F]/10 pt-2 font-code text-[11px] font-semibold text-[#0B6E4F]">
-                Expected Impact: {rec.expectedImpact}
+                {rec.expectedImpact}
               </p>
             </article>
           ))}

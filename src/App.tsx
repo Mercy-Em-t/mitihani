@@ -1,13 +1,13 @@
 import {
   Activity,
+  BookOpen,
   Building2,
-  ExternalLink,
   GraduationCap,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AnalyticsView } from '../modules/analytics-module/AnalyticsView.tsx';
 import { InstitutionAdminView } from '../modules/institution-admin/InstitutionAdminView.tsx';
 import {
@@ -15,18 +15,34 @@ import {
   type MarketingRoute,
 } from '../modules/marketing-module/MarketingPages.tsx';
 import { PlatformAdminView } from '../modules/platform-admin/PlatformAdminView.tsx';
+import { StudentView } from '../modules/student-module/StudentView.tsx';
 import { TeacherView } from '../modules/teacher-module/TeacherView.tsx';
+import { loginRoleAccount, type AuthUserInfo } from './lib/api.ts';
 
 type PortalRoute =
+  | 'student'
   | 'teacher'
   | 'institution'
   | 'admin'
   | 'analytics'
   | MarketingRoute;
 
+const ROLE_EMAILS: Record<
+  'student' | 'teacher' | 'institution' | 'admin' | 'analytics',
+  string
+> = {
+  student: 'amina@rva.ac.ke',
+  teacher: 'grace.wambui@rva.ac.ke',
+  institution: 'principal@rva.ac.ke',
+  admin: 'ops@mtihani.ke',
+  analytics: 'analytics@mtihani.ke',
+};
+
 function parseRoute(pathname: string): PortalRoute {
   const clean = pathname.replace(/\/+$/, '') || '/';
   switch (clean) {
+    case '/student':
+      return 'student';
     case '/institution':
       return 'institution';
     case '/admin':
@@ -45,14 +61,34 @@ function parseRoute(pathname: string): PortalRoute {
   }
 }
 
-function routeToPath(r: PortalRoute): string {
-  return `/${r}`;
-}
-
 export function App() {
   const [route, setRoute] = useState<PortalRoute>(() =>
     parseRoute(window.location.pathname)
   );
+  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<AuthUserInfo | null>(null);
+
+  const ensureAuthForView = useCallback(async (target: PortalRoute) => {
+    if (
+      target === 'for-teachers' ||
+      target === 'for-institutions' ||
+      target === 'trust'
+    ) {
+      return;
+    }
+    const email = ROLE_EMAILS[target];
+    try {
+      const resp = await loginRoleAccount(email, 'Mtihani2026!');
+      setToken(resp.token);
+      setUser(resp.user);
+    } catch {
+      // ignore initial auth error
+    }
+  }, []);
+
+  useEffect(() => {
+    void ensureAuthForView(route);
+  }, [ensureAuthForView, route]);
 
   useEffect(() => {
     const onPop = () => setRoute(parseRoute(window.location.pathname));
@@ -61,14 +97,13 @@ export function App() {
   }, []);
 
   const navigate = (next: PortalRoute) => {
-    window.history.pushState(null, '', routeToPath(next));
+    window.history.pushState(null, '', `/${next}`);
     setRoute(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
     <div className="min-h-screen pb-14">
-      {/* Top Separated-Module Switcher Bar */}
       <nav className="sticky top-0 z-40 border-b-2 border-[#14181F] bg-[#FFFDF8]/95 backdrop-blur-xs">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
@@ -76,13 +111,14 @@ export function App() {
               MTIHANI v2
             </span>
             <span className="hidden font-editorial text-lg font-bold text-[#14181F] sm:inline">
-              Modular Portals &amp; Marketing Suite
+              Gate 4 Production Suite
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
+                { id: 'student', label: 'Student View', icon: BookOpen },
                 { id: 'teacher', label: 'Teacher View', icon: GraduationCap },
                 { id: 'institution', label: 'Institution Admin', icon: Building2 },
                 { id: 'admin', label: 'Platform Admin', icon: ShieldAlert },
@@ -135,26 +171,15 @@ export function App() {
                 </button>
               );
             })}
-
-            <a
-              href="http://localhost:4000/"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-[#0B6E4F]/40 bg-[#0B6E4F]/10 px-2.5 py-1.5 font-code text-[11px] font-bold text-[#0B6E4F] hover:bg-[#0B6E4F] hover:text-[#FFFDF8]"
-              title="Open untouched v1 Student Prototype on port 4000"
-            >
-              Student Hall v1
-              <ExternalLink className="h-3 w-3" />
-            </a>
           </div>
         </div>
       </nav>
 
-      {/* Strictly Decoupled Portal Views & Marketing Pages */}
-      {route === 'teacher' && <TeacherView />}
-      {route === 'institution' && <InstitutionAdminView />}
-      {route === 'admin' && <PlatformAdminView />}
-      {route === 'analytics' && <AnalyticsView />}
+      {route === 'student' && <StudentView token={token} user={user} />}
+      {route === 'teacher' && <TeacherView token={token} />}
+      {route === 'institution' && <InstitutionAdminView token={token} />}
+      {route === 'admin' && <PlatformAdminView token={token} />}
+      {route === 'analytics' && <AnalyticsView token={token} />}
       {(route === 'for-teachers' ||
         route === 'for-institutions' ||
         route === 'trust') && (

@@ -8,71 +8,96 @@ import {
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
-import { useState } from 'react';
-import {
-  SEED_AUDIT_LOGS,
-  SEED_INSTITUTIONS,
-  SEED_LECTURERS,
-  SEED_MODERATION_QUEUE,
-  SEED_PAYOUT_BATCH,
-  type AuditLogEntry,
-  type CopyrightModerationItem,
-  type LecturerAccount,
-  type PayoutBatchItem,
+import { useCallback, useEffect, useState } from 'react';
+import type {
+  AuditLogEntry,
+  CopyrightModerationItem,
+  InstitutionTenant,
+  LecturerAccount,
+  PayoutBatchItem,
 } from '../core-engine/index.ts';
+import {
+  fetchPlatformAdminDashboard,
+  settlePayoutBatch,
+  updateLecturerKyc,
+  updateModerationItem,
+} from '../../src/lib/api.ts';
 
-export function PlatformAdminView() {
-  const [lecturers, setLecturers] = useState<LecturerAccount[]>(SEED_LECTURERS);
-  const [moderation, setModeration] = useState<CopyrightModerationItem[]>(
-    SEED_MODERATION_QUEUE
-  );
-  const [payouts, setPayouts] = useState<PayoutBatchItem[]>(SEED_PAYOUT_BATCH);
-  const [logs, setLogs] = useState<AuditLogEntry[]>(SEED_AUDIT_LOGS);
-  const [outcomeFilter, setOutcomeFilter] = useState<
-    'ALL' | AuditLogEntry['outcome']
-  >('ALL');
+interface PlatformAdminViewProps {
+  token: string | null;
+}
 
-  const appendAudit = (action: string, target: string) => {
-    setLogs((prev) => [
-      {
-        id: `aud-${Date.now().toString(36)}`,
-        timestamp: 'Just now EAT',
-        actorRole: 'PLATFORM_ADMIN (ops-root)',
-        action,
-        target,
-        outcome: 'ALLOWED',
-      },
-      ...prev,
-    ]);
-  };
+export function PlatformAdminView({ token }: PlatformAdminViewProps) {
+  const [lecturers, setLecturers] = useState<LecturerAccount[]>([]);
+  const [institutions, setInstitutions] = useState<InstitutionTenant[]>([]);
+  const [moderation, setModeration] = useState<CopyrightModerationItem[]>([]);
+  const [payouts, setPayouts] = useState<PayoutBatchItem[]>([]);
+  const [logs, setLogs] = useState<AuditLogEntry[]>([]);
+  const [outcomeFilter, setOutcomeFilter] = useState<'ALL' | AuditLogEntry['outcome']>('ALL');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleKyc = (
-    id: string,
-    name: string,
-    status: 'VERIFIED' | 'REJECTED'
-  ) => {
-    setLecturers((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, kycStatus: status } : l))
+  const refresh = useCallback(async () => {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchPlatformAdminDashboard(token);
+      setLecturers(data.lecturers);
+      setInstitutions(data.institutions);
+      setModeration(data.moderation);
+      setPayouts(data.payouts);
+      setLogs(data.auditLogs);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Failed to load Platform Admin'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  if (loading) {
+    return (
+      <section className="mx-auto max-w-6xl px-4 py-10">
+        <div className="h-44 animate-pulse rounded-2xl bg-[#FFFDF8]" />
+      </section>
     );
-    appendAudit(`KYC_${status}`, name);
-  };
+  }
 
-  const handleModeration = (
-    id: string,
-    title: string,
-    status: 'TAKEDOWN' | 'CLEARED'
-  ) => {
-    setModeration((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, status } : m))
+  if (error) {
+    return (
+      <section className="mx-auto max-w-4xl px-4 py-10">
+        <div className="rounded-2xl border-2 border-[#B91C1C] bg-[#FFFDF8] p-6 text-sm text-[#B91C1C]">
+          {error}
+        </div>
+      </section>
     );
-    appendAudit(`IP_${status}`, title);
+  }
+
+  const handleKyc = async (id: string, status: 'VERIFIED' | 'REJECTED') => {
+    if (!token) return;
+    await updateLecturerKyc(token, id, status);
+    await refresh();
   };
 
-  const handleSettleBatch = () => {
-    const pendingCount = payouts.filter((p) => p.status === 'PENDING').length;
-    if (pendingCount === 0) return;
-    setPayouts((prev) => prev.map((p) => ({ ...p, status: 'SETTLED' })));
-    appendAudit('MPESA_B2C_PAYOUT_BATCH', `${pendingCount} creators settled`);
+  const handleModeration = async (id: string, status: 'TAKEDOWN' | 'CLEARED') => {
+    if (!token) return;
+    await updateModerationItem(token, id, status);
+    await refresh();
+  };
+
+  const handleSettleBatch = async () => {
+    if (!token) return;
+    await settlePayoutBatch(token);
+    await refresh();
   };
 
   const filteredLogs = logs.filter((l) =>
@@ -81,29 +106,21 @@ export function PlatformAdminView() {
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-      {/* Masthead */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border-2 border-[#14181F] bg-[#14181F] p-6 text-[#FFFDF8] shadow-[4px_4px_0px_#0B6E4F] lg:flex-row lg:items-center">
         <div>
           <span className="rounded bg-[#C58B1E] px-2.5 py-1 font-code text-xs font-bold uppercase text-[#14181F]">
-            Platform Admin View • Internal Operations Only
+            Platform Admin View • Live Governance Ops
           </span>
           <h1 className="mt-2 font-editorial text-3xl font-bold">
             Mtihani Marketplace Governance &amp; Security Ops
           </h1>
           <p className="mt-1 text-sm text-[#FFFDF8]/75">
-            Global lecturer KYC queue, multi-institution tenants, Digital Jesma
-            IP takedowns, M-Pesa B2C creator disbursements, and immutable audit logs.
-          </p>
-        </div>
-        <div className="rounded-xl border border-[#FFFDF8]/20 bg-[#FFFDF8]/5 px-4 py-3 font-code text-xs">
-          <p className="text-[#FFFDF8]/70">No Public Marketing Page</p>
-          <p className="mt-0.5 font-bold text-[#FDE68A]">
-            Strictly guarded by PLATFORM_ADMIN role
+            Live DB-backed KYC queue, tenant directory, copyright takedowns,
+            M-Pesa B2C creator disbursements, and immutable security audit log.
           </p>
         </div>
       </div>
 
-      {/* Lecturer KYC Queue & Institution Tenants */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border-2 border-[#14181F] bg-[#FFFDF8] p-5">
           <h2 className="flex items-center gap-2 font-editorial text-xl font-bold text-[#14181F]">
@@ -127,9 +144,7 @@ export function PlatformAdminView() {
                     className={`rounded px-2 py-0.5 font-code text-[10px] font-bold uppercase ${
                       l.kycStatus === 'VERIFIED'
                         ? 'bg-[#0B6E4F]/15 text-[#0B6E4F]'
-                        : l.kycStatus === 'PENDING_VERIFICATION'
-                          ? 'bg-[#C58B1E]/20 text-[#92620A]'
-                          : 'bg-[#B91C1C]/15 text-[#B91C1C]'
+                        : 'bg-[#C58B1E]/20 text-[#92620A]'
                     }`}
                   >
                     {l.kycStatus}
@@ -138,15 +153,15 @@ export function PlatformAdminView() {
                     <>
                       <button
                         type="button"
-                        onClick={() => handleKyc(l.id, l.name, 'VERIFIED')}
-                        className="rounded-lg bg-[#0B6E4F] px-2.5 py-1 text-xs font-bold text-[#FFFDF8] hover:bg-[#08583E] cursor-pointer"
+                        onClick={() => void handleKyc(l.id, 'VERIFIED')}
+                        className="rounded-lg bg-[#0B6E4F] px-2.5 py-1 text-xs font-bold text-[#FFFDF8] cursor-pointer"
                       >
                         Verify
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleKyc(l.id, l.name, 'REJECTED')}
-                        className="rounded-lg border border-[#B91C1C]/30 px-2.5 py-1 text-xs font-semibold text-[#B91C1C] hover:bg-[#B91C1C]/10 cursor-pointer"
+                        onClick={() => void handleKyc(l.id, 'REJECTED')}
+                        className="rounded-lg border border-[#B91C1C]/30 px-2.5 py-1 text-xs font-semibold text-[#B91C1C] cursor-pointer"
                       >
                         Reject
                       </button>
@@ -161,10 +176,10 @@ export function PlatformAdminView() {
         <div className="rounded-2xl border-2 border-[#14181F] bg-[#FFFDF8] p-5">
           <h2 className="flex items-center gap-2 font-editorial text-xl font-bold text-[#14181F]">
             <Building className="h-5 w-5 text-[#0B6E4F]" />
-            Active Institution Tenants ({SEED_INSTITUTIONS.length})
+            Active Institution Tenants ({institutions.length})
           </h2>
           <div className="mt-4 space-y-3">
-            {SEED_INSTITUTIONS.map((inst) => (
+            {institutions.map((inst) => (
               <div
                 key={inst.id}
                 className="flex items-center justify-between rounded-xl border border-[#14181F]/15 bg-[#F7F4EC]/60 p-3.5"
@@ -185,7 +200,6 @@ export function PlatformAdminView() {
         </div>
       </div>
 
-      {/* IP Copyright Moderation & M-Pesa B2C Payout Batch */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border-2 border-[#14181F] bg-[#FFFDF8] p-5">
           <h2 className="flex items-center gap-2 font-editorial text-xl font-bold text-[#14181F]">
@@ -204,19 +218,11 @@ export function PlatformAdminView() {
                       {m.bookTitle}
                     </p>
                     <p className="text-xs text-[#525C6A]">
-                      Author: {m.authorName} • Escrow Held: KES{' '}
+                      Author: {m.authorName} • Escrow: KES{' '}
                       {m.escrowHeldKes.toLocaleString()}
                     </p>
                   </div>
-                  <span
-                    className={`rounded px-2 py-0.5 font-code text-[10px] font-bold uppercase ${
-                      m.status === 'FLAGGED'
-                        ? 'bg-[#C58B1E]/20 text-[#92620A]'
-                        : m.status === 'TAKEDOWN'
-                          ? 'bg-[#B91C1C]/15 text-[#B91C1C]'
-                          : 'bg-[#0B6E4F]/15 text-[#0B6E4F]'
-                    }`}
-                  >
+                  <span className="rounded bg-[#C58B1E]/20 px-2 py-0.5 font-code text-[10px] font-bold uppercase text-[#92620A]">
                     {m.status}
                   </span>
                 </div>
@@ -225,20 +231,16 @@ export function PlatformAdminView() {
                   <div className="mt-3 flex gap-2">
                     <button
                       type="button"
-                      onClick={() =>
-                        handleModeration(m.id, m.bookTitle, 'TAKEDOWN')
-                      }
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#B91C1C] px-3 py-1 text-xs font-bold text-[#FFFDF8] hover:bg-[#991B1B] cursor-pointer"
+                      onClick={() => void handleModeration(m.id, 'TAKEDOWN')}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#B91C1C] px-3 py-1 text-xs font-bold text-[#FFFDF8] cursor-pointer"
                     >
                       <XCircle className="h-3.5 w-3.5" />
                       Confirm Takedown
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        handleModeration(m.id, m.bookTitle, 'CLEARED')
-                      }
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#14181F]/25 bg-[#FFFDF8] px-3 py-1 text-xs font-semibold hover:bg-[#EFE9DA] cursor-pointer"
+                      onClick={() => void handleModeration(m.id, 'CLEARED')}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#14181F]/25 bg-[#FFFDF8] px-3 py-1 text-xs font-semibold cursor-pointer"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 text-[#0B6E4F]" />
                       Clear Flag
@@ -259,8 +261,8 @@ export function PlatformAdminView() {
             <button
               type="button"
               disabled={payouts.every((p) => p.status === 'SETTLED')}
-              onClick={handleSettleBatch}
-              className="rounded-xl bg-[#0B6E4F] px-3.5 py-2 text-xs font-bold text-[#FFFDF8] transition hover:bg-[#08583E] disabled:opacity-45 cursor-pointer"
+              onClick={() => void handleSettleBatch()}
+              className="rounded-xl bg-[#0B6E4F] px-3.5 py-2 text-xs font-bold text-[#FFFDF8] disabled:opacity-45 cursor-pointer"
             >
               {payouts.every((p) => p.status === 'SETTLED')
                 ? 'All Settled'
@@ -274,23 +276,16 @@ export function PlatformAdminView() {
                 className="flex items-center justify-between rounded-xl border border-[#14181F]/15 bg-[#F7F4EC]/60 p-3.5"
               >
                 <div>
-                  <p className="text-sm font-bold text-[#14181F]">
-                    {p.teacherName}
-                  </p>
+                  <p className="text-sm font-bold text-[#14181F]">{p.teacherName}</p>
                   <p className="font-code text-xs text-[#525C6A]">
-                    {p.mpesaPhoneMasked} • Gross KES{' '}
-                    {p.grossSalesKes.toLocaleString()} ({p.revSharePct}% split)
+                    {p.mpesaPhoneMasked} • Gross KES {p.grossSalesKes.toLocaleString()}
                   </p>
                 </div>
                 <div className="text-right">
                   <p className="font-code text-sm font-bold text-[#14181F]">
                     KES {p.netPayoutKes.toLocaleString()}
                   </p>
-                  <span
-                    className={`font-code text-[10px] font-bold uppercase ${
-                      p.status === 'SETTLED' ? 'text-[#0B6E4F]' : 'text-[#92620A]'
-                    }`}
-                  >
+                  <span className="font-code text-[10px] font-bold uppercase text-[#0B6E4F]">
                     {p.status}
                   </span>
                 </div>
@@ -300,12 +295,11 @@ export function PlatformAdminView() {
         </div>
       </div>
 
-      {/* Immutable Audit Log */}
       <div className="rounded-2xl border-2 border-[#14181F] bg-[#FFFDF8] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 font-editorial text-xl font-bold text-[#14181F]">
             <ShieldAlert className="h-5 w-5 text-[#0B6E4F]" />
-            Immutable Security &amp; Governance Audit Log
+            Immutable Security &amp; Governance Audit Log ({logs.length})
           </h2>
           <div className="inline-flex rounded-lg border border-[#14181F]/20 bg-[#F7F4EC] p-0.5 font-code text-xs">
             {(['ALL', 'BLOCKED_403', 'THROTTLED_429', 'ALLOWED'] as const).map(
@@ -315,9 +309,7 @@ export function PlatformAdminView() {
                   type="button"
                   onClick={() => setOutcomeFilter(f)}
                   className={`rounded-md px-2.5 py-1 font-semibold cursor-pointer ${
-                    outcomeFilter === f
-                      ? 'bg-[#14181F] text-[#FFFDF8]'
-                      : 'text-[#525C6A]'
+                    outcomeFilter === f ? 'bg-[#14181F] text-[#FFFDF8]' : 'text-[#525C6A]'
                   }`}
                 >
                   {f}
@@ -326,7 +318,6 @@ export function PlatformAdminView() {
             )}
           </div>
         </div>
-
         <div className="mt-4 space-y-2">
           {filteredLogs.map((entry) => (
             <div
@@ -335,21 +326,11 @@ export function PlatformAdminView() {
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[#525C6A]">{entry.timestamp}</span>
-                <span className="font-bold text-[#14181F]">
-                  {entry.actorRole}
-                </span>
+                <span className="font-bold text-[#14181F]">{entry.actorRole}</span>
                 <span className="text-[#434B56]">{entry.action}</span>
                 <span className="text-[#525C6A]">→ {entry.target}</span>
               </div>
-              <span
-                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold ${
-                  entry.outcome === 'ALLOWED'
-                    ? 'bg-[#0B6E4F]/15 text-[#0B6E4F]'
-                    : entry.outcome === 'THROTTLED_429'
-                      ? 'bg-[#C58B1E]/20 text-[#92620A]'
-                      : 'bg-[#B91C1C]/15 text-[#B91C1C]'
-                }`}
-              >
+              <span className="inline-flex items-center gap-1 rounded bg-[#14181F]/10 px-2 py-0.5 text-[10px] font-bold">
                 <FileWarning className="h-3 w-3" />
                 {entry.outcome}
               </span>
