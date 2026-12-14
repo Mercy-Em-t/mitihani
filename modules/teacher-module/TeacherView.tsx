@@ -5,6 +5,7 @@ import {
   Copy,
   FileText,
   KeyRound,
+  Layers,
   Lock,
   Plus,
   RefreshCw,
@@ -28,11 +29,14 @@ import {
 import {
   createRemedialQuiz,
   fetchTeacherDashboard,
+  fetchTeacherSimama,
   issueBoundInvite,
   releaseWindowScheme,
   rotateClassroomPin,
   updateEnrollmentStatus,
+  type TeacherExamOption,
 } from '../../src/lib/api.ts';
+import { CmsStudio } from './CmsStudio.tsx';
 import { ScriptInspector } from './ScriptInspector.tsx';
 
 interface TeacherViewProps {
@@ -40,12 +44,13 @@ interface TeacherViewProps {
 }
 
 export function TeacherView({ token }: TeacherViewProps) {
-  const [tab, setTab] = useState<'simama' | 'scripts' | 'embargo' | 'classrooms'>('simama');
+  const [tab, setTab] = useState<'simama' | 'scripts' | 'cms' | 'embargo' | 'classrooms'>('simama');
   const [lecturer, setLecturer] = useState<LecturerAccount | null>(null);
   const [classrooms, setClassrooms] = useState<ClassroomCohort[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [enrollments, setEnrollments] = useState<StudentEnrollmentRecord[]>([]);
   const [windows, setWindows] = useState<CollectiveExamWindow[]>([]);
+  const [examinations, setExaminations] = useState<TeacherExamOption[]>([]);
   const [primaryExamId, setPrimaryExamId] = useState<string>('exam-kcpe-503');
   const [simamaInsights, setSimamaInsights] = useState<SimamaQuestionInsight[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,7 +76,13 @@ export function TeacherView({ token }: TeacherViewProps) {
       setSelectedClassId((cur) => cur || data.classrooms[0]?.id || '');
       setEnrollments(data.enrollments);
       setWindows(data.windows);
-      setPrimaryExamId(data.primaryExamId);
+      setExaminations(data.examinations ?? []);
+      setPrimaryExamId((cur) => {
+        if (cur && (data.examinations ?? []).some((e) => e.id === cur)) {
+          return cur;
+        }
+        return data.primaryExamId;
+      });
       setSimamaInsights(data.simamaInsights);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load Teacher View');
@@ -79,6 +90,17 @@ export function TeacherView({ token }: TeacherViewProps) {
       setLoading(false);
     }
   }, [token]);
+
+  const handleSelectExam = async (examId: string) => {
+    setPrimaryExamId(examId);
+    if (!token) return;
+    try {
+      const sim = await fetchTeacherSimama(token, examId);
+      setSimamaInsights(sim.questions);
+    } catch {
+      // fallback silently
+    }
+  };
 
   useEffect(() => {
     void refresh();
@@ -240,6 +262,11 @@ export function TeacherView({ token }: TeacherViewProps) {
               icon: FileText,
             },
             {
+              id: 'cms',
+              label: 'Content Studio (CMS)',
+              icon: Layers,
+            },
+            {
               id: 'embargo',
               label: '8:00 a.m. Collective Windows & Embargo',
               icon: Lock,
@@ -270,6 +297,31 @@ export function TeacherView({ token }: TeacherViewProps) {
           );
         })}
       </div>
+
+      {/* Active Exam Picker for Simama & Marked Scripts */}
+      {(tab === 'simama' || tab === 'scripts') && examinations.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#14181F]/20 bg-[#FFFDF8] px-4 py-2.5">
+          <span className="font-code text-xs font-bold uppercase text-[#525C6A]">
+            Inspecting Paper:
+          </span>
+          <select
+            value={primaryExamId}
+            onChange={(e) => void handleSelectExam(e.target.value)}
+            className="rounded-lg border border-[#14181F]/25 bg-[#F7F4EC] px-3 py-1.5 text-xs font-bold text-[#14181F]"
+          >
+            {examinations.map((ex) => (
+              <option key={ex.id} value={ex.id}>
+                [{ex.code}] {ex.title} ({ex.questionCount} Qs • {ex.submissionCount} scripts)
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {/* TAB: CONTENT STUDIO (CMS) */}
+      {tab === 'cms' && token && (
+        <CmsStudio token={token} classrooms={classrooms} onDataChanged={refresh} />
+      )}
 
       {/* TAB: MARKED SCRIPTS INSPECTOR */}
       {tab === 'scripts' && token && (

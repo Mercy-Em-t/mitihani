@@ -60,12 +60,44 @@ export async function loginRoleAccount(
   });
 }
 
+export async function fetchCurrentAuthUser(
+  token: string
+): Promise<{ user: AuthUserInfo }> {
+  return apiRequest('/api/auth/me', {}, token);
+}
+
+export async function registerLecturerAccount(payload: {
+  name: string;
+  email: string;
+  password: string;
+  subjectFocus: string;
+  tscNumber: string;
+  staffVerificationCode?: string;
+}): Promise<{ token: string; user: AuthUserInfo }> {
+  return apiRequest('/api/auth/lecturers/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 // Teacher API
+export interface TeacherExamOption {
+  id: string;
+  code: string;
+  title: string;
+  level: string;
+  subject: string;
+  questionCount: number;
+  submissionCount: number;
+  isLocked: boolean;
+}
+
 export interface TeacherDashboardPayload {
   lecturer: LecturerAccount;
   classrooms: ClassroomCohort[];
   enrollments: StudentEnrollmentRecord[];
   windows: CollectiveExamWindow[];
+  examinations: TeacherExamOption[];
   primaryExamId: string;
   simamaInsights: SimamaQuestionInsight[];
 }
@@ -74,6 +106,13 @@ export async function fetchTeacherDashboard(
   token: string
 ): Promise<TeacherDashboardPayload> {
   return apiRequest('/api/teacher/dashboard', {}, token);
+}
+
+export async function fetchTeacherSimama(
+  token: string,
+  examId: string
+): Promise<{ examinationId: string; questions: SimamaQuestionInsight[] }> {
+  return apiRequest(`/api/teacher/examinations/${examId}/simama`, {}, token);
 }
 
 export async function rotateClassroomPin(
@@ -498,4 +537,218 @@ export async function fetchStudentSessionResult(
   return apiRequest(`/api/sessions/${sessionId}`, {
     headers: { 'x-owner-token': ownerToken },
   });
+}
+
+// =========================================================================
+// CONTENT MANAGEMENT SYSTEM (CMS) & STUDY TOPICS API
+// =========================================================================
+export interface CmsMcqOptionDraft {
+  optionId?: string;
+  text: string;
+  isCorrect: boolean;
+  rationale?: string;
+}
+
+export interface CmsQuestionDraft {
+  questionType: 'mcq' | 'structured';
+  topic: string;
+  prompt: string;
+  marks: number;
+  explanation: string;
+  modelAnswer?: string;
+  markingPoints?: Array<{
+    id: string;
+    description: string;
+    marks: number;
+    keywordGroups?: string[][];
+  }>;
+  options?: CmsMcqOptionDraft[];
+}
+
+export interface CmsExaminationSummary {
+  id: string;
+  examCode: string;
+  code: string;
+  title: string;
+  level: 'KCPE' | 'KCSE' | 'KPSEA' | 'KJSEA';
+  subject: string;
+  description: string;
+  durationMinutes: number;
+  totalMarks: number;
+  classroomId: string | null;
+  bookId: string | null;
+  isPublicPractice: boolean;
+  isRemedial: boolean;
+  questionCount: number;
+  submissionCount: number;
+  windowCount: number;
+  isLocked: boolean;
+  createdAt: string;
+}
+
+export interface CmsExaminationDetail {
+  id: string;
+  examCode: string;
+  code: string;
+  title: string;
+  level: 'KCPE' | 'KCSE' | 'KPSEA' | 'KJSEA';
+  subject: string;
+  description: string;
+  durationMinutes: number;
+  totalMarks: number;
+  classroomId: string | null;
+  bookId: string | null;
+  isPublicPractice: boolean;
+  submissionCount: number;
+  isLocked: boolean;
+  questions: Array<
+    CmsQuestionDraft & {
+      id: string;
+      number: number;
+    }
+  >;
+}
+
+export interface StudyTopicItem {
+  id: string;
+  slug: string;
+  title: string;
+  level: 'KCPE' | 'KCSE' | 'KPSEA' | 'KJSEA';
+  subject: string;
+  summary: string;
+  keyPoints: string[];
+  examTraps: string[];
+  createdAt?: string;
+}
+
+export interface CmsBookItem {
+  id: string;
+  title: string;
+  level: 'KCPE' | 'KCSE' | 'KPSEA' | 'KJSEA';
+  subject: string;
+  priceKes: number;
+  moderationStatus: string;
+  examCount: number;
+  createdAt: string;
+}
+
+export async function fetchCmsExaminations(
+  token: string
+): Promise<{ examinations: CmsExaminationSummary[] }> {
+  return apiRequest('/api/cms/examinations', {}, token);
+}
+
+export async function fetchCmsExaminationDetail(
+  token: string,
+  examId: string
+): Promise<{ examination: CmsExaminationDetail }> {
+  return apiRequest(`/api/cms/examinations/${examId}`, {}, token);
+}
+
+export async function createCmsExamination(
+  token: string,
+  payload: {
+    title: string;
+    code?: string;
+    level: 'KCPE' | 'KCSE' | 'KPSEA' | 'KJSEA';
+    subject: string;
+    description: string;
+    durationMinutes: number;
+    classroomId: string | null;
+    bookId: string | null;
+    isPublicPractice: boolean;
+    questions: CmsQuestionDraft[];
+  }
+): Promise<{ examination: CmsExaminationSummary }> {
+  return apiRequest(
+    '/api/cms/examinations',
+    { method: 'POST', body: JSON.stringify(payload) },
+    token
+  );
+}
+
+export async function updateCmsExamination(
+  token: string,
+  examId: string,
+  payload: {
+    title: string;
+    code?: string;
+    level: 'KCPE' | 'KCSE' | 'KPSEA' | 'KJSEA';
+    subject: string;
+    description: string;
+    durationMinutes: number;
+    classroomId: string | null;
+    bookId: string | null;
+    isPublicPractice: boolean;
+    questions: CmsQuestionDraft[];
+  }
+): Promise<{ updated: boolean; examinationId: string; totalMarks: number; questionCount: number }> {
+  return apiRequest(
+    `/api/cms/examinations/${examId}`,
+    { method: 'PUT', body: JSON.stringify(payload) },
+    token
+  );
+}
+
+export async function cloneCmsExamination(
+  token: string,
+  examId: string
+): Promise<{ examination: { id: string; examCode: string; title: string } }> {
+  return apiRequest(`/api/cms/examinations/${examId}/clone`, { method: 'POST' }, token);
+}
+
+export async function scheduleCmsWindow(
+  token: string,
+  examId: string,
+  payload: {
+    title: string;
+    classroomId: string;
+    windowStartAt: string;
+    windowEndAt: string;
+    releasePolicy: 'manual_teacher' | 'after_window' | 'immediate_effort_gated' | 'score_only';
+  }
+): Promise<{ window: { id: string; examinationId: string; classroomId: string; title: string } }> {
+  return apiRequest(
+    `/api/cms/examinations/${examId}/windows`,
+    { method: 'POST', body: JSON.stringify(payload) },
+    token
+  );
+}
+
+export async function fetchCmsBooks(token: string): Promise<{ books: CmsBookItem[] }> {
+  return apiRequest('/api/cms/books', {}, token);
+}
+
+export async function createCmsBook(
+  token: string,
+  payload: { title: string; level: 'KCPE' | 'KCSE' | 'KPSEA' | 'KJSEA'; subject: string; priceKes: number }
+): Promise<{ book: CmsBookItem }> {
+  return apiRequest('/api/cms/books', { method: 'POST', body: JSON.stringify(payload) }, token);
+}
+
+export async function fetchStudyTopics(): Promise<{ topics: StudyTopicItem[] }> {
+  return apiRequest('/api/topics');
+}
+
+export async function lookupStudyTopic(topicName: string): Promise<{ topic: StudyTopicItem }> {
+  return apiRequest(`/api/topics/lookup?topic=${encodeURIComponent(topicName)}`);
+}
+
+export async function createCmsTopic(
+  token: string,
+  payload: Omit<StudyTopicItem, 'id' | 'createdAt'>
+): Promise<{ topic: StudyTopicItem }> {
+  return apiRequest('/api/cms/topics', { method: 'POST', body: JSON.stringify(payload) }, token);
+}
+
+export async function updateCmsTopic(
+  token: string,
+  topicId: string,
+  payload: Omit<StudyTopicItem, 'id' | 'createdAt'>
+): Promise<{ topic: StudyTopicItem }> {
+  return apiRequest(
+    `/api/cms/topics/${topicId}`,
+    { method: 'PUT', body: JSON.stringify(payload) },
+    token
+  );
 }

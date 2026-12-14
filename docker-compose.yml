@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mtihani-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mtihani
+      POSTGRES_USER: mtihani
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mtihani_docker_pg_2026}
+    volumes:
+      - mtihani_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mtihani -d mtihani"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mtihani-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "4100:4100"
+    environment:
+      PORT: "4100"
+      HOST: "0.0.0.0"
+      NODE_ENV: production
+      DATABASE_URL: postgresql://mtihani:${POSTGRES_PASSWORD:-mtihani_docker_pg_2026}@postgres:5432/mtihani
+      AUTH_SECRET: ${AUTH_SECRET:-mtihani-docker-compose-auth-secret-change-in-prod-32bytes}
+      ANALYTICS_SALT: ${ANALYTICS_SALT:-mtihani-docker-compose-analytics-salt-change-in-prod}
+      CORS_ORIGIN: http://localhost:4100,http://127.0.0.1:4100
+      SUBMIT_RATE_LIMIT_MAX: "60"
+      AUTH_RATE_LIMIT_MAX: "80"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4100/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  mtihani_pgdata:

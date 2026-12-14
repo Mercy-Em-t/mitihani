@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import request from 'supertest';
+import {
+  hashActorPseudonym,
+  RoleTokenService,
+} from '../../modules/core-engine/security/auth.ts';
 import { createMtihaniPlatformApp } from '../../server/app.ts';
 
 const PASSWORD = 'Mtihani2026!';
@@ -27,7 +31,12 @@ const LEAK_KEYS = ['correctOptionId', 'correct_option_id', 'isCorrect', 'is_corr
 
 describe('Gate 4 Integration: Security Contracts & End-to-End Workflows', () => {
   before(async () => {
-    ctx = await createMtihaniPlatformApp({ sqlitePath: ':memory:', submitRateLimitMax: 500, authSecret: 'test-secret-gate4' });
+    ctx = await createMtihaniPlatformApp({
+      sqlitePath: ':memory:',
+      submitRateLimitMax: 500,
+      authRateLimitMax: 500,
+      authSecret: 'test-secret-gate4-strong-key',
+    });
   });
 
   after(async () => {
@@ -344,5 +353,230 @@ describe('Gate 4 Integration: Security Contracts & End-to-End Workflows', () => 
     const grace = await login('grace.wambui@rva.ac.ke');
     const teacherDash = await request(ctx.app).get('/api/analytics/dashboard').set('Authorization', `Bearer ${grace}`);
     assert.equal(teacherDash.status, 403);
+    assert.ok(Array.isArray(dash.body.anomalies));
+    assert.ok(Array.isArray(dash.body.recommendations));
+  });
+
+  it('enforces fail-closed secrets in production and serves /api/ready', async () => {
+    const ready = await request(ctx.app).get('/api/ready');
+    assert.equal(ready.status, 200);
+    assert.equal(ready.body.ready, true);
+
+    const prevEnv = process.env.NODE_ENV;
+    const prevAuth = process.env.AUTH_SECRET;
+    const prevSalt = process.env.ANALYTICS_SALT;
+    try {
+      process.env.NODE_ENV = 'production';
+      delete process.env.AUTH_SECRET;
+      delete process.env.ANALYTICS_SALT;
+      assert.throws(() => new RoleTokenService(), /AUTH_SECRET/);
+      assert.throws(() => hashActorPseudonym('actor-1'), /ANALYTICS_SALT/);
+    } finally {
+      if (prevEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevEnv;
+      if (prevAuth !== undefined) process.env.AUTH_SECRET = prevAuth;
+      if (prevSalt !== undefined) process.env.ANALYTICS_SALT = prevSalt;
+    }
+  });
+
+  it('runs the full CMS workflow: author topics/books/exams, lock after submission, clone draft, and topic lookup', async () => {
+    const grace = await login('grace.wambui@rva.ac.ke');
+    const awino = await login('f.achieng@nsh.co.ke');
+
+    // 1. Seeded As-Is data fixes: Study topic lookup, Cohort Pupil 2 integrity events, and blank responses
+    const topicLookup = await request(ctx.app).get('/api/topics/lookup?topic=Commercial%20Arithmetic');
+    assert.equal(topicLookup.status, 200);
+    assert.equal(topicLookup.body.topic.slug, 'commercial-arithmetic');
+
+    const scriptsBefore = await request(ctx.app)
+      .get('/api/teacher/examinations/exam-kcpe-503/scripts')
+      .set('Authorization', `Bearer ${grace}`);
+    const pupil2 = (scriptsBefore.body.students as Array<{ sessionId: string; studentName: string; preventedCount: number; breachCount: number }>).find(
+      (s) => s.studentName === 'Cohort Pupil 2'
+    );
+    assert.ok(pupil2);
+    assert.equal(pupil2.preventedCount, 1);
+    assert.equal(pupil2.breachCount, 2);
+    const pupil9 = (scriptsBefore.body.students as Array<{ studentName: string; answeredCount: number; totalQuestions: number }>).find(
+      (s) => s.studentName === 'Cohort Pupil 9'
+    );
+    assert.ok(pupil9 && pupil9.answeredCount < pupil9.totalQuestions, 'Cohort Pupil 9 has seeded blank response');
+
+    // 2. Create Study Topic & Revision Book via CMS
+    const newTopic = await request(ctx.app)
+      .post('/api/cms/topics')
+      .set('Authorization', `Bearer ${grace}`)
+      .send({
+        slug: 'linear-equations-cms',
+        title: 'Linear Equations in One Unknown',
+        level: 'KCSE',
+        subject: 'Mathematics',
+        summary: 'Balance both sides by performing inverse operations cleanly.',
+        keyPoints: ['Group like terms on the left', 'Divide by coefficient cleanly'],
+        examTraps: ['Forgetting sign flips when crossing the equals sign'],
+      });
+    assert.equal(newTopic.status, 201);
+
+    const newBook = await request(ctx.app)
+      .post('/api/cms/books')
+      .set('Authorization', `Bearer ${grace}`)
+      .send({
+        title: 'Form 2 Mathematics Quick Drills',
+        level: 'KCSE',
+        subject: 'Mathematics',
+        priceKes: 300,
+      });
+    assert.equal(newBook.status, 201);
+
+    // 3. CMS validation rail: reject MCQ with 2 correct options
+    const invalidMcq = await request(ctx.app)
+      .post('/api/cms/examinations')
+      .set('Authorization', `Bearer ${grace}`)
+      .send({
+        title: 'Bad MCQ Exam',
+        level: 'KCSE',
+        subject: 'Mathematics',
+        description: 'Should fail validation',
+        durationMinutes: 20,
+        classroomId: 'cls-std8-east',
+        isPublicPractice: false,
+        questions: [
+          {
+            questionType: 'mcq',
+            topic: 'Linear Equations',
+            prompt: 'Solve $2x = 10$',
+            marks: 1,
+            explanation: '$x=5$',
+            options: [
+              { text: '5', isCorrect: true },
+              { text: '10', isCorrect: true },
+            ],
+          },
+        ],
+      });
+    assert.equal(invalidMcq.status, 400);
+
+    // 4. Create valid multi-question CMS exam (1 MCQ + 1 Structured)
+    const createdExam = await request(ctx.app)
+      .post('/api/cms/examinations')
+      .set('Authorization', `Bearer ${grace}`)
+      .send({
+        title: 'CMS Live Algebra CAT',
+        code: 'CMS-ALG-101',
+        level: 'KCSE',
+        subject: 'Mathematics',
+        description: 'Real CMS-authored exam with MCQ + structured rubric.',
+        durationMinutes: 20,
+        classroomId: 'cls-std8-east',
+        bookId: newBook.body.book.id,
+        isPublicPractice: false,
+        questions: [
+          {
+            questionType: 'mcq',
+            topic: 'Linear Equations',
+            prompt: 'Solve $3x + 2 = 14$',
+            marks: 1,
+            explanation: 'Subtract 2 -> $3x=12$, divide by 3 -> $x=4$.',
+            options: [
+              { text: '$4$', isCorrect: true },
+              { text: '$5.3$', isCorrect: false, rationale: 'Added 2 instead of subtracting.' },
+              { text: '$3$', isCorrect: false, rationale: 'Arithmetic slip.' },
+            ],
+          },
+          {
+            questionType: 'structured',
+            topic: 'Linear Equations',
+            prompt: 'Explain the first step to solve $2(x - 1) = 8$.',
+            marks: 2,
+            modelAnswer: 'Divide both sides by 2 or expand bracket to 2x - 2 = 8.',
+            explanation: 'Divide both sides by $2$ to get $x - 1 = 4$, then $x = 5$.',
+            markingPoints: [
+              { id: 'mp1', description: 'Divide or expand', marks: 2, keywordGroups: [['divide', 'expand']] },
+            ],
+          },
+        ],
+      });
+    assert.equal(createdExam.status, 201, JSON.stringify(createdExam.body));
+    const examId = createdExam.body.examination.id as string;
+
+    // Cross-teacher cannot edit or schedule someone else's CMS exam
+    const crossEdit = await request(ctx.app)
+      .get(`/api/cms/examinations/${examId}`)
+      .set('Authorization', `Bearer ${awino}`);
+    assert.equal(crossEdit.status, 403);
+
+    // Schedule window & sit as Student Amina
+    const startIso = new Date().toISOString();
+    const endIso = new Date(Date.now() + 3600_000).toISOString();
+    const winRes = await request(ctx.app)
+      .post(`/api/cms/examinations/${examId}/windows`)
+      .set('Authorization', `Bearer ${grace}`)
+      .send({
+        title: 'CMS Live Algebra Sitting',
+        classroomId: 'cls-std8-east',
+        windowStartAt: startIso,
+        windowEndAt: endIso,
+        releasePolicy: 'immediate_effort_gated',
+      });
+    assert.equal(winRes.status, 201);
+
+    const amina = await login('amina@rva.ac.ke');
+    const hall = await request(ctx.app)
+      .get('/api/student/hall')
+      .set('Authorization', `Bearer ${amina}`);
+    assert.equal(hall.status, 200);
+    assert.ok((hall.body.classroomExams as Array<{ id: string }>).some((e) => e.id === examId));
+
+    const sit = await request(ctx.app)
+      .post('/api/sessions')
+      .set('Authorization', `Bearer ${amina}`)
+      .send({ paperId: examId });
+    assert.equal(sit.status, 201);
+
+    const sub = await request(ctx.app)
+      .post(`/api/sessions/${sit.body.sessionId}/submit`)
+      .set('x-owner-token', sit.body.ownerToken)
+      .send({ answers: answersFor(sit.body.questions) });
+    assert.equal(sub.status, 200);
+
+    // Live SQL streams reflect real submission in Institution Dashboard
+    const principal = await login('principal@rva.ac.ke');
+    const instDash = await request(ctx.app)
+      .get('/api/institution/dashboard')
+      .set('Authorization', `Bearer ${principal}`);
+    assert.equal(instDash.status, 200);
+    assert.ok((instDash.body.streams as Array<{ candidatesSat: number }>).some((s) => s.candidatesSat > 0));
+
+    // Snapshot lock rail blocks editing submitted exam, Clone produces editable draft
+    const lockedPut = await request(ctx.app)
+      .put(`/api/cms/examinations/${examId}`)
+      .set('Authorization', `Bearer ${grace}`)
+      .send({
+        title: 'Should Be Blocked',
+        level: 'KCSE',
+        subject: 'Mathematics',
+        description: 'Locked',
+        durationMinutes: 20,
+        isPublicPractice: false,
+        questions: [
+          {
+            questionType: 'structured',
+            topic: 'Algebra',
+            prompt: 'Test prompt?',
+            marks: 1,
+            modelAnswer: 'Ans',
+            explanation: 'Exp',
+          },
+        ],
+      });
+    assert.equal(lockedPut.status, 409);
+    assert.match(String(lockedPut.body.error), /EXAM_LOCKED_WITH_SUBMISSIONS/);
+
+    const clone = await request(ctx.app)
+      .post(`/api/cms/examinations/${examId}/clone`)
+      .set('Authorization', `Bearer ${grace}`);
+    assert.equal(clone.status, 201);
+    assert.notEqual(clone.body.examination.id, examId);
+    assert.equal(clone.body.examination.isLocked, false);
   });
 });

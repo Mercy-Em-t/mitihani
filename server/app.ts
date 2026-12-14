@@ -34,17 +34,18 @@ import {
   type IntegrityEventInput,
 } from '../modules/core-engine/domain/grading.ts';
 import { isAnalyticsPayloadPiiFree } from '../modules/core-engine/rbac.ts';
+import type {
+  AgentAdrRecommendation,
+  AnomalyAlert,
+  StreamMasterySummary,
+} from '../modules/core-engine/contracts.ts';
 import {
   type AuthTokenPayload,
   hashActorPseudonym,
   PasswordHasher,
   RoleTokenService,
 } from '../modules/core-engine/security/auth.ts';
-import {
-  SEED_AGENT_RECOMMENDATIONS,
-  SEED_ANOMALY_ALERTS,
-  SEED_STREAM_MASTERY,
-} from '../modules/core-engine/seedData.ts';
+import { createCmsRouter } from './routes/cms.ts';
 import { seedPlatformDatabase } from './seed.ts';
 
 export interface PlatformAppOptions {
@@ -53,6 +54,7 @@ export interface PlatformAppOptions {
   maxConnections?: number;
   authSecret?: string;
   submitRateLimitMax?: number;
+  authRateLimitMax?: number;
 }
 
 class ApiError extends Error {
@@ -124,13 +126,19 @@ export async function createMtihaniPlatformApp(
       },
     })
   );
+  const extraOrigins = (process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
   app.use(
     cors({
       origin: (origin, cb) => {
         if (
           !origin ||
           origin.startsWith('http://localhost:') ||
-          origin.startsWith('http://127.0.0.1:')
+          origin.startsWith('http://127.0.0.1:') ||
+          extraOrigins.includes(origin)
         ) {
           cb(null, true);
           return;
@@ -150,6 +158,16 @@ export async function createMtihaniPlatformApp(
     message: {
       error:
         'Too many submission attempts in a short time. Please review your answers before retrying.',
+    },
+  });
+
+  const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: options.authRateLimitMax ?? Number(process.env.AUTH_RATE_LIMIT_MAX || 60),
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      error: 'Too many authentication attempts. Please wait a moment and try again.',
     },
   });
 
@@ -297,7 +315,12 @@ export async function createMtihaniPlatformApp(
     });
   });
 
-  app.post('/api/auth/login', async (req, res, next) => {
+  app.get('/api/ready', async (_req, res) => {
+    const ready = await pool.healthCheck();
+    res.status(ready ? 200 : 503).json({ ready, engine: pool.getPoolStats().engine });
+  });
+
+  app.post('/api/auth/login', authLimiter, async (req, res, next) => {
     try {
       const schema = z.object({
         email: z.string().email(),
@@ -383,7 +406,7 @@ export async function createMtihaniPlatformApp(
     }
   });
 
-  app.post('/api/auth/lecturers/register', async (req, res, next) => {
+  app.post('/api/auth/lecturers/register', authLimiter, async (req, res, next) => {
     try {
       const schema = z.object({
         name: z.string().min(2),
@@ -473,6 +496,9 @@ export async function createMtihaniPlatformApp(
       next();
     },
   ];
+
+  // Mount DB-backed CMS routes (study topics, books, examinations, windows)
+  app.use('/api', createCmsRouter({ pool, requireVerifiedLecturer, requireRoles }));
 
   app.get(
     '/api/teacher/dashboard',
@@ -625,7 +651,37 @@ export async function createMtihaniPlatformApp(
           });
         }
 
-        const primaryExamId = winRows.rows[0]?.examination_id ?? 'exam-kcpe-503';
+        const examRows = await pool.query<{
+          id: string;
+          code: string;
+          title: string;
+          level: string;
+          subject: string;
+          question_count: number | string;
+          submission_count: number | string;
+        }>(
+          `SELECT e.id, e.code, e.title, e.level, e.subject,
+                  (SELECT COUNT(*) FROM exam_questions q WHERE q.examination_id = e.id) AS question_count,
+                  (SELECT COUNT(*) FROM exam_sessions s WHERE s.examination_id = e.id AND s.submitted_at IS NOT NULL) AS submission_count
+           FROM examinations e
+           WHERE e.teacher_id = $1
+           ORDER BY e.created_at DESC`,
+          [lec.id]
+        );
+
+        const examinations = examRows.rows.map((e) => ({
+          id: e.id,
+          code: e.code,
+          title: e.title,
+          level: e.level,
+          subject: e.subject,
+          questionCount: Number(e.question_count),
+          submissionCount: Number(e.submission_count),
+          isLocked: Number(e.submission_count) > 0,
+        }));
+
+        const primaryExamId =
+          winRows.rows[0]?.examination_id ?? examinations[0]?.id ?? 'exam-kcpe-503';
         const simamaInsights = await loadSimamaForExam(primaryExamId);
 
         res.json({
@@ -653,6 +709,7 @@ export async function createMtihaniPlatformApp(
           })),
           enrollments,
           windows,
+          examinations,
           primaryExamId,
           simamaInsights,
         });
@@ -1301,6 +1358,67 @@ export async function createMtihaniPlatformApp(
           [instId]
         );
 
+        const streamRows = await pool.query<{
+          classroom_id: string;
+          stream_name: string;
+          teacher_name: string;
+        }>(
+          `SELECT c.id AS classroom_id, c.name AS stream_name, l.name AS teacher_name
+           FROM classrooms c
+           JOIN lecturers l ON l.id = c.teacher_id
+           WHERE c.institution_id = $1
+           ORDER BY c.created_at DESC`,
+          [instId]
+        );
+
+        const streams: StreamMasterySummary[] = [];
+        for (const sr of streamRows.rows) {
+          const sessAgg = await pool.query<{
+            sat_count: number | string;
+            mean_pct: number | string | null;
+            clean_count: number | string;
+          }>(
+            `SELECT COUNT(*) AS sat_count,
+                    AVG(s.percentage) AS mean_pct,
+                    COALESCE(SUM(CASE WHEN s.integrity_status IN ('CLEAN_RUN', 'WINDOWED_RUN') THEN 1 ELSE 0 END), 0) AS clean_count
+             FROM exam_sessions s
+             JOIN examinations e ON e.id = s.examination_id
+             WHERE e.classroom_id = $1 AND s.submitted_at IS NOT NULL`,
+            [sr.classroom_id]
+          );
+          const weakTopicRow = await pool.query<{
+            topic: string;
+            pass_pct: number | string;
+          }>(
+            `SELECT q.topic AS topic,
+                    AVG(CASE WHEN r.is_correct = 1 THEN 100.0 ELSE 0.0 END) AS pass_pct
+             FROM session_responses r
+             JOIN exam_questions q ON q.id = r.question_id
+             JOIN examinations e ON e.id = q.examination_id
+             WHERE e.classroom_id = $1 AND r.is_remedial = 0
+             GROUP BY q.topic
+             ORDER BY pass_pct ASC
+             LIMIT 1`,
+            [sr.classroom_id]
+          );
+          const candidatesSat = Number(sessAgg.rows[0]?.sat_count ?? 0);
+          const meanPct = Math.round(Number(sessAgg.rows[0]?.mean_pct ?? 0) * 10) / 10;
+          const cleanCount = Number(sessAgg.rows[0]?.clean_count ?? 0);
+          const cleanRunPct =
+            candidatesSat === 0 ? 100 : Math.round((cleanCount / candidatesSat) * 1000) / 10;
+          streams.push({
+            classroomId: sr.classroom_id,
+            streamName: sr.stream_name,
+            teacherName: sr.teacher_name,
+            candidatesSat,
+            meanPct,
+            cleanRunPct,
+            weakestTopic: weakTopicRow.rows[0]?.topic ?? 'No submissions yet',
+            weakestTopicPct:
+              Math.round(Number(weakTopicRow.rows[0]?.pass_pct ?? 0) * 10) / 10,
+          });
+        }
+
         res.json({
           tenant: {
             id: t.id,
@@ -1337,7 +1455,7 @@ export async function createMtihaniPlatformApp(
             guardianPhoneMasked: s.guardian_phone_masked,
             latestScorePct: s.latest_score_pct,
           })),
-          streams: SEED_STREAM_MASTERY,
+          streams,
         });
       } catch (err) {
         next(err);
@@ -1681,6 +1799,7 @@ export async function createMtihaniPlatformApp(
         `SELECT e.*, (SELECT COUNT(*) FROM exam_questions q WHERE q.examination_id = e.id) AS question_count
          FROM examinations e
          WHERE e.is_public_practice = 1
+           AND EXISTS (SELECT 1 FROM exam_questions q WHERE q.examination_id = e.id)
          ORDER BY e.created_at DESC`
       );
 
@@ -1696,6 +1815,7 @@ export async function createMtihaniPlatformApp(
            JOIN classrooms c ON c.id = e.classroom_id
            LEFT JOIN exam_windows w ON w.examination_id = e.id
            WHERE e.is_public_practice = 0
+             AND EXISTS (SELECT 1 FROM exam_questions q WHERE q.examination_id = e.id)
            ORDER BY e.created_at DESC`,
           [req.auth.sub]
         );
@@ -2385,13 +2505,82 @@ export async function createMtihaniPlatformApp(
           flaggedPct: q.questionNumber === 2 ? 34.2 : 15.0,
         }));
 
+        const sessStats = await pool.query<{
+          total_submitted: number | string;
+          flagged_cnt: number | string;
+          blocked_audits: number | string;
+        }>(
+          `SELECT COUNT(*) AS total_submitted,
+                  COALESCE(SUM(CASE WHEN integrity_status = 'FLAGGED' THEN 1 ELSE 0 END), 0) AS flagged_cnt,
+                  (SELECT COUNT(*) FROM audit_logs WHERE outcome IN ('BLOCKED_403', 'THROTTLED_429')) AS blocked_audits
+           FROM exam_sessions
+           WHERE submitted_at IS NOT NULL`
+        );
+        const totalSubmitted = Number(sessStats.rows[0]?.total_submitted ?? 0);
+        const flaggedCnt = Number(sessStats.rows[0]?.flagged_cnt ?? 0);
+        const blockedAudits = Number(sessStats.rows[0]?.blocked_audits ?? 0);
+        const topSimama = [...simamaMath].sort((a, b) => b.failRatePct - a.failRatePct)[0];
+        const highDropStage = [...funnel].sort((a, b) => b.dropOffPct - a.dropOffPct)[0];
+
+        const anomalies: AnomalyAlert[] = [];
+        if (topSimama && topSimama.failRatePct >= 40) {
+          anomalies.push({
+            id: 'ANOM-SIMAMA-TRAP',
+            severity: topSimama.failRatePct >= 60 ? 'HIGH' : 'MEDIUM',
+            title: `Simama Hotspot: Q${topSimama.questionNumber} (${topSimama.topic}) at ${topSimama.failRatePct}% miss rate`,
+            metricSummary: `Dominant trap option (${topSimama.dominantTrapOptionId?.toUpperCase() ?? 'N/A'}) pulled ${topSimama.dominantTrapPct}% across ${topSimama.totalAttempts} attempts.`,
+            recommendedAction: `Trigger targeted 1-click remedial quiz on ${topSimama.topic} and review trap rationale in class.`,
+          });
+        }
+        if (highDropStage && highDropStage.dropOffPct >= 25) {
+          anomalies.push({
+            id: 'ANOM-SUBMIT-FRICTION',
+            severity: 'MEDIUM',
+            title: `Funnel Drop-Off at "${highDropStage.label}" (${highDropStage.dropOffPct}% drop)`,
+            metricSummary: `${highDropStage.actorCount} unique actors reached this step (${highDropStage.conversionPct}% overall conversion).`,
+            recommendedAction: 'Audit UX friction and pre-exam onboarding clarity at this funnel transition.',
+          });
+        }
+        if (blockedAudits > 0 || (totalSubmitted > 0 && flaggedCnt / totalSubmitted >= 0.1)) {
+          anomalies.push({
+            id: 'ANOM-HARVEST-PROBE',
+            severity: blockedAudits >= 3 ? 'HIGH' : 'LOW',
+            title: `Integrity & Embargo Guardrails (${flaggedCnt}/${totalSubmitted} flagged sittings, ${blockedAudits} blocked probes)`,
+            metricSummary: `PostgreSQL/SQLite RBAC and anti-harvesting gates actively logged ${blockedAudits} 403/429 defenses.`,
+            recommendedAction: 'Monitor embargo audit logs during active 8:00 a.m. collective windows.',
+          });
+        }
+
+        const recommendations: AgentAdrRecommendation[] = [
+          {
+            id: 'REC-CMS-REMEDIAL',
+            track: 'ADDITIVE',
+            title: topSimama
+              ? `Auto-Assign "${topSimama.topic}" Revision Study Notes + Remedial`
+              : 'Link Study Topics to Post-Exam Review',
+            evidence: topSimama
+              ? `Q${topSimama.questionNumber} (${topSimama.topic}) currently shows ${topSimama.failRatePct}% miss rate across ${topSimama.totalAttempts} graded attempts.`
+              : 'Active topic mastery telemetry ready.',
+            expectedImpact: 'Eliminates manual class re-teaching prep and directs pupils to in-app study notes.',
+            status: 'OPEN',
+          },
+          {
+            id: 'REC-BUNDLE-SPLIT',
+            track: 'REINFORCEMENT',
+            title: 'Monitor Mobile-First Low-Bandwidth Funnel Conversion',
+            evidence: `${funnel[0]?.actorCount ?? 0} hashed hall actors tracked with zero raw PII leakage.`,
+            expectedImpact: 'Keeps initial exam delivery fast on 3G student handsets across Kenyan classrooms.',
+            status: 'SHIPPED',
+          },
+        ];
+
         const payload = {
           dbRole: 'mtihani_analytics_ro',
           piiFree: true,
           funnel,
           friction,
-          anomalies: SEED_ANOMALY_ALERTS,
-          recommendations: SEED_AGENT_RECOMMENDATIONS,
+          anomalies,
+          recommendations,
         };
 
         if (!isAnalyticsPayloadPiiFree(payload)) {

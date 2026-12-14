@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   Award,
+  BookOpen,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -18,6 +19,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Unlock,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -27,6 +29,7 @@ import {
   claimStudentInvite,
   fetchStudentHall,
   fetchStudentSessionResult,
+  lookupStudyTopic,
   sendAnalyticsEvents,
   sendSessionTelemetry,
   startStudentSession,
@@ -34,6 +37,7 @@ import {
   type ActiveSittingPayload,
   type AuthUserInfo,
   type StudentHallExamItem,
+  type StudyTopicItem,
 } from '../../src/lib/api.ts';
 
 interface StudentViewProps {
@@ -83,6 +87,26 @@ export function StudentView({ token, user }: StudentViewProps) {
   const [result, setResult] = useState<StudentResultProjection | null>(null);
   const [activeResultTab, setActiveResultTab] = useState<'slip' | 'review'>('slip');
   const [checkingUnlock, setCheckingUnlock] = useState(false);
+
+  const [activeTopic, setActiveTopic] = useState<StudyTopicItem | null>(null);
+  const [topicError, setTopicError] = useState<string | null>(null);
+  const [loadingTopic, setLoadingTopic] = useState(false);
+
+  const handleOpenStudyTopic = async (topicName: string) => {
+    setLoadingTopic(true);
+    setTopicError(null);
+    try {
+      const res = await lookupStudyTopic(topicName);
+      setActiveTopic(res.topic);
+    } catch (err) {
+      setActiveTopic(null);
+      setTopicError(
+        err instanceof Error ? err.message : `No study notes found for "${topicName}"`
+      );
+    } finally {
+      setLoadingTopic(false);
+    }
+  };
   const [showStrikeDetails, setShowStrikeDetails] = useState(false);
 
   const autoSubmittedRef = useRef(false);
@@ -598,8 +622,89 @@ export function StudentView({ token, user }: StudentViewProps) {
                     <MathContent text={q.explanation} />
                   </div>
                 )}
+                <div className="mt-3 border-t border-[#14181F]/10 pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => void handleOpenStudyTopic(q.topic)}
+                    disabled={loadingTopic}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#0B6E4F]/40 bg-[#0B6E4F]/10 px-3 py-1.5 text-xs font-bold text-[#0B6E4F] hover:bg-[#0B6E4F]/20 cursor-pointer"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Read Study Notes: {q.topic}
+                  </button>
+                </div>
               </article>
             ))}
+          </div>
+        )}
+
+        {(activeTopic || topicError) && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#14181F]/65 p-4"
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border-2 border-[#14181F] bg-[#FFFDF8] p-6 shadow-[6px_6px_0px_#14181F]">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-code text-xs font-bold uppercase text-[#0B6E4F]">
+                    In-App Study Library
+                  </p>
+                  <h3 className="mt-1 font-editorial text-2xl font-bold text-[#14181F]">
+                    {activeTopic ? activeTopic.title : 'Study Topic Notes'}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTopic(null);
+                    setTopicError(null);
+                  }}
+                  className="rounded-lg p-1 hover:bg-[#F7F4EC] cursor-pointer"
+                  aria-label="Close study notes"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              {topicError && (
+                <p className="mt-3 rounded-xl border border-[#B91C1C]/30 bg-[#B91C1C]/10 p-3 text-xs text-[#B91C1C]">
+                  {topicError}
+                </p>
+              )}
+              {activeTopic && (
+                <div className="mt-4 space-y-4 text-sm text-[#14181F]">
+                  <div className="rounded-xl border border-[#14181F]/15 bg-[#F7F4EC] p-3">
+                    <MathContent text={activeTopic.summary} />
+                  </div>
+                  <div>
+                    <p className="font-code text-xs font-bold uppercase text-[#0B6E4F]">
+                      Key Revision Points
+                    </p>
+                    <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs text-[#434B56]">
+                      {activeTopic.keyPoints.map((kp, i) => (
+                        <li key={i}>
+                          <MathContent text={kp} />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  {activeTopic.examTraps.length > 0 && (
+                    <div className="rounded-xl border border-[#C58B1E]/40 bg-[#C58B1E]/10 p-3">
+                      <p className="font-code text-xs font-bold uppercase text-[#92620A]">
+                        Common KNEC Exam Traps
+                      </p>
+                      <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-[#7C2D12]">
+                        {activeTopic.examTraps.map((tr, i) => (
+                          <li key={i}>
+                            <MathContent text={tr} />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </section>

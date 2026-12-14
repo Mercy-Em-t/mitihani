@@ -34,14 +34,22 @@ export interface AuthTokenPayload {
   exp: number;
 }
 
+export const DEV_AUTH_SECRET = 'mtihani-platform-dev-secret-2026-change-in-prod';
+export const DEV_ANALYTICS_SALT = 'mtihani-analytics-hmac-key-2026';
+
 export class RoleTokenService {
   private readonly secret: string;
 
   constructor(secret?: string) {
-    this.secret =
-      secret ||
-      process.env.AUTH_SECRET?.trim() ||
-      'mtihani-platform-dev-secret-2026-change-in-prod';
+    const resolved = secret?.trim() || process.env.AUTH_SECRET?.trim() || '';
+    if (process.env.NODE_ENV === 'production') {
+      if (!resolved || resolved === DEV_AUTH_SECRET || resolved.length < 16) {
+        throw new Error(
+          'AUTH_SECRET must be configured to a strong non-default secret (>= 16 chars) in production.'
+        );
+      }
+    }
+    this.secret = resolved || DEV_AUTH_SECRET;
   }
 
   public static constantTimeEquals(a: string, b: string): boolean {
@@ -101,7 +109,14 @@ export class RoleTokenService {
 
 /** Generates a 64-char irreversible HMAC pseudonym so interaction_events carries zero PII. */
 export function hashActorPseudonym(subject: string, secret?: string): string {
-  const key =
-    secret || process.env.ANALYTICS_SALT?.trim() || 'mtihani-analytics-hmac-key-2026';
+  const resolved = secret?.trim() || process.env.ANALYTICS_SALT?.trim() || '';
+  if (process.env.NODE_ENV === 'production') {
+    if (!resolved || resolved === DEV_ANALYTICS_SALT || resolved.length < 12) {
+      throw new Error(
+        'ANALYTICS_SALT must be configured to a non-default secret in production.'
+      );
+    }
+  }
+  const key = resolved || DEV_ANALYTICS_SALT;
   return crypto.createHmac('sha256', key).update(subject).digest('hex');
 }

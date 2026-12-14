@@ -305,7 +305,7 @@ export async function seedPlatformDatabase(pool: IDatabasePool): Promise<void> {
           topic: 'Commercial Arithmetic',
           prompt: 'A jacket bought for $\\text{KES } 1,600$ was marked at $\\text{KES } 2,400$ and sold at a $10\\%$ discount. What was the percentage profit?',
           correct: 'a',
-          explanation: '$$\\begin{aligned} \\text{Selling Price} &= 0.9 \\times 2,400 = \\text{KES } 2,160 \\\\ \\text{Profit} &= 2,160 - 1,600 = \\text{KES } 560 \\\\ \\%\\% \\text{ Profit} &= \\frac{560}{1,600} \\times 100\\% = 35\\% \\end{aligned}$$',
+          explanation: '$$\\begin{aligned} \\text{Selling Price} &= 0.9 \\times 2,400 = \\text{KES } 2,160 \\\\ \\text{Profit} &= 2,160 - 1,600 = \\text{KES } 560 \\\\ \\% \\text{ Profit} &= \\frac{560}{1,600} \\times 100\\% = 35\\% \\end{aligned}$$',
           opts: [
             ['a', '$35\\%$', 1, null],
             ['b', '$30\\%$', 0, 'Deducted $10\\%$ from a $40\\%$ figure instead of discounting the marked price $\\text{KES } 2,400$.'],
@@ -393,8 +393,8 @@ export async function seedPlatformDatabase(pool: IDatabasePool): Promise<void> {
       const sid = `seed-sess-${i}`;
       const ansQ1 = i <= 8 ? 'b' : 'a';
       const ansQ2 = i <= 3 ? 'a' : i <= 8 ? 'c' : 'b'; // 7/10 wrong, 5/10 picked Trap C!
-      const ansQ3 = i <= 5 ? 'a' : 'c'; // 5/10 wrong
-      const ansQ4 = i <= 5 ? 'b' : 'a'; // 5/10 wrong
+      const ansQ3 = i <= 5 ? 'a' : i === 10 ? '' : 'c'; // Pupil 10 leaves Q3 blank
+      const ansQ4 = i <= 5 ? 'b' : i >= 9 ? '' : 'a'; // Pupils 9 & 10 leave Q4 blank
 
       const answers = [ansQ1, ansQ2, ansQ3, ansQ4];
       const score = answers.reduce(
@@ -405,8 +405,8 @@ export async function seedPlatformDatabase(pool: IDatabasePool): Promise<void> {
       const knec = KnecGradeCalculator.calculate(pct);
 
       await tx.query(
-        `INSERT INTO exam_sessions (id, owner_token, examination_id, exam_window_id, student_id, student_name, admission_number, attempt_kind, window_mode, option_order_json, started_at, duration_seconds, expires_at, submitted_at, time_taken_seconds, score, max_score, percentage, grade, grade_points, integrity_status)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
+        `INSERT INTO exam_sessions (id, owner_token, examination_id, exam_window_id, student_id, student_name, admission_number, attempt_kind, window_mode, option_order_json, started_at, duration_seconds, expires_at, submitted_at, time_taken_seconds, score, max_score, percentage, grade, grade_points, integrity_status, prevented_count, breach_count)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)`,
         [
           sid,
           crypto.randomBytes(12).toString('hex'),
@@ -429,12 +429,30 @@ export async function seedPlatformDatabase(pool: IDatabasePool): Promise<void> {
           knec.grade,
           knec.points,
           i === 2 ? 'FLAGGED' : 'CLEAN_RUN',
+          i === 2 ? 1 : 0,
+          i === 2 ? 2 : 0,
         ]
       );
+
+      if (i === 2) {
+        const seedIncidents: Array<[string, string, string, string]> = [
+          ['ie-seed-2-1', 'copy_attempt', 'PREVENTED', 'Blocked Ctrl+C clipboard copy during Q2'],
+          ['ie-seed-2-2', 'tab_switch', 'BREACHED', 'Browser tab lost visibility for 6.4s'],
+          ['ie-seed-2-3', 'split_screen', 'BREACHED', 'Window width dropped to 62% of screen width'],
+        ];
+        for (const [ieId, evType, outcome, detail] of seedIncidents) {
+          await tx.query(
+            `INSERT INTO integrity_events (id, session_id, event_type, outcome, detail, duration_ms, occurred_at)
+             VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+            [ieId, sid, evType, outcome, detail, evType === 'tab_switch' ? 6400 : null, nowIso]
+          );
+        }
+      }
 
       for (let qIdx = 0; qIdx < qCatalog.length; qIdx++) {
         const qc = qCatalog[qIdx];
         const chosen = answers[qIdx];
+        const isBlank = chosen.length === 0;
         const graded = gradeQuestionCanonical(
           {
             id: qc.id,
@@ -457,17 +475,108 @@ export async function seedPlatformDatabase(pool: IDatabasePool): Promise<void> {
             sid,
             qc.id,
             qc.number,
-            chosen,
+            isBlank ? null : chosen,
             chosen,
             graded.isCorrect ? 1 : 0,
             0,
-            0,
+            isBlank ? 1 : 0,
             graded.awardedMarks,
             1,
             0,
           ]
         );
       }
+    }
+
+    // 7b. Seed Study Topics (wired to study_topics for in-app StudentView revision backlinks & CMS)
+    const seededTopics = [
+      {
+        id: 'topic-place-value',
+        slug: 'place-value',
+        title: 'Place Value & Total Value',
+        level: 'KCPE',
+        subject: 'Mathematics',
+        summary:
+          'Place value names the position of a digit (e.g. tens of thousands), whereas **total value** multiplies the digit by its place value: $\\text{Total Value} = \\text{Digit} \\times 10^k$.',
+        keyPoints: [
+          'Always count place positions from the right: Ones ($10^0$), Tens ($10^1$), Hundreds ($10^2$), Thousands ($10^3$), Ten Thousands ($10^4$).',
+          'For decimal digits after the point, positions step down as Tenths ($10^{-1}$) and Hundredths ($10^{-2}$).',
+        ],
+        examTraps: [
+          'Confusing **place value** ($10,000$) with **total value** ($7 \\times 10,000 = 70,000$).',
+        ],
+      },
+      {
+        id: 'topic-commercial-arithmetic',
+        slug: 'commercial-arithmetic',
+        title: 'Commercial Arithmetic: Profit, Loss & Discount',
+        level: 'KCPE',
+        subject: 'Mathematics',
+        summary:
+          'Discounts are **always applied to the Marked Price ($MP$)** to obtain the Selling Price ($SP$), while percentage profit or loss is **always divided by the Buying Price ($BP$)**.',
+        keyPoints: [
+          'Selling Price after $d\\%$ discount: $$SP = MP \\times \\left(1 - \\frac{d}{100}\\right)$$',
+          'Percentage Profit: $$\\% \\text{ Profit} = \\frac{SP - BP}{BP} \\times 100\\%$$',
+          'Never subtract a discount percentage directly from a markup percentage — they use different bases!',
+        ],
+        examTraps: [
+          'Subtracting a $10\\%$ discount straight from a $50\\%$ markup ($50 - 10 = 40\\%$) instead of computing $SP = 0.9 \\times MP$ first.',
+          'Dividing profit by $SP$ instead of Buying Price ($BP$).',
+        ],
+      },
+      {
+        id: 'topic-fractions-bodmas',
+        slug: 'fractions-bodmas',
+        title: 'Fractions & BODMAS Order of Operations',
+        level: 'KCPE',
+        subject: 'Mathematics',
+        summary:
+          'Evaluate brackets first using a common denominator ($LCM$), then multiply numerators together and denominators together before simplifying.',
+        keyPoints: [
+          'Convert mixed numbers to improper fractions first.',
+          'Adding fractions requires a common denominator: $$\\frac{3}{4} + \\frac{1}{2} = \\frac{3 + 2}{4} = \\frac{5}{4}$$',
+          'Multiply fractions straight across: $$\\frac{a}{b} \\times \\frac{c}{d} = \\frac{ac}{bd}$$',
+        ],
+        examTraps: [
+          'Adding numerators and denominators directly ($\\frac{3+1}{4+2} = \\frac{4}{6}$).',
+          'Dropping the brackets and multiplying $\\frac{1}{2} \\times \\frac{2}{5}$ before adding $\\frac{3}{4}$.',
+        ],
+      },
+      {
+        id: 'topic-measurement-perimeter',
+        slug: 'measurement-perimeter',
+        title: 'Measurement: Perimeter of Sectors & Semicircles',
+        level: 'KCPE',
+        subject: 'Mathematics',
+        summary:
+          'The perimeter of a closed semicircular shape equals the **curved arc length** PLUS the **closing straight diameter** ($d$).',
+        keyPoints: [
+          'Curved half-circumference: $$\\text{Arc} = \\frac{1}{2} \\pi d = \\pi r$$',
+          'Full closed semicircle perimeter: $$P = \\frac{1}{2} \\pi d + d$$',
+          'Always check whether the prompt says closed figure or curved arc only.',
+        ],
+        examTraps: [
+          'Forgetting to add the closing diameter ($+ 14\\text{ cm}$), giving $22\\text{ cm}$ instead of $36\\text{ cm}$.',
+          'Computing Area ($\\frac{1}{2} \\pi r^2$) when Perimeter was asked.',
+        ],
+      },
+    ];
+    for (const st of seededTopics) {
+      await tx.query(
+        `INSERT INTO study_topics (id, slug, title, level, subject, summary, key_points_json, exam_traps_json, created_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+        [
+          st.id,
+          st.slug,
+          st.title,
+          st.level,
+          st.subject,
+          st.summary,
+          JSON.stringify(st.keyPoints),
+          JSON.stringify(st.examTraps),
+          nowIso,
+        ]
+      );
     }
 
     // 8. M-Pesa Payouts & Audit Logs
