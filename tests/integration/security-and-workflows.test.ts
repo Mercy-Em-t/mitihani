@@ -239,6 +239,61 @@ describe('Gate 4 Integration: Security Contracts & End-to-End Workflows', () => 
     assert.equal(persisted.rows.length, 1);
   });
 
+  it('serves the teacher script inspector by student and by question, owner-only', async () => {
+    const grace = await login('grace.wambui@rva.ac.ke');
+    const report = await request(ctx.app)
+      .get('/api/teacher/examinations/exam-kcpe-503/scripts')
+      .set('Authorization', `Bearer ${grace}`);
+    assert.equal(report.status, 200);
+    const students = report.body.students as Array<{ sessionId: string; studentName: string; totalQuestions: number }>;
+    const questions = report.body.questions as Array<{
+      attempts: number;
+      correctCount: number;
+      wrongCount: number;
+      partialCount: number;
+      blankCount: number;
+      correctAnswerDisplay: string;
+      responses: Array<{ sessionId: string }>;
+    }>;
+    assert.ok(students.length > 0);
+    const amina = students.find((s) => s.studentName.toLowerCase().includes('amina'));
+    assert.ok(amina, 'live submission from Amina appears in roster');
+    for (const q of questions) {
+      assert.equal(q.attempts, q.responses.length);
+      assert.equal(q.correctCount + q.wrongCount + q.partialCount + q.blankCount, q.attempts);
+      assert.ok(q.correctAnswerDisplay.length > 0, 'teacher always sees scheme answer');
+      assert.ok(q.responses.some((r) => r.sessionId === amina!.sessionId));
+    }
+
+    const single = await request(ctx.app)
+      .get(`/api/teacher/examinations/exam-kcpe-503/scripts/${amina!.sessionId}`)
+      .set('Authorization', `Bearer ${grace}`);
+    assert.equal(single.status, 200);
+    assert.equal(single.body.script.questions.length, amina!.totalQuestions);
+    assert.ok(single.body.roster.length === students.length);
+
+    const awino = await login('f.achieng@nsh.co.ke');
+    const foreign = await request(ctx.app)
+      .get('/api/teacher/examinations/exam-kcpe-503/scripts')
+      .set('Authorization', `Bearer ${awino}`);
+    assert.equal(foreign.status, 403);
+    const foreignSingle = await request(ctx.app)
+      .get(`/api/teacher/examinations/exam-kcpe-503/scripts/${amina!.sessionId}`)
+      .set('Authorization', `Bearer ${awino}`);
+    assert.equal(foreignSingle.status, 403);
+
+    const aminaToken = await login('amina@rva.ac.ke');
+    const asStudent = await request(ctx.app)
+      .get('/api/teacher/examinations/exam-kcpe-503/scripts')
+      .set('Authorization', `Bearer ${aminaToken}`);
+    assert.equal(asStudent.status, 403);
+
+    const wrongExam = await request(ctx.app)
+      .get(`/api/teacher/examinations/exam-kcpe-503/scripts/not-a-session`)
+      .set('Authorization', `Bearer ${grace}`);
+    assert.equal(wrongExam.status, 404);
+  });
+
   it('applies the self-paced effort gate on rushed public practice submissions', async () => {
     const start = await request(ctx.app)
       .post('/api/sessions')

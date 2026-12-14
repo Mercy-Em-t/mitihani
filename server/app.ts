@@ -968,6 +968,278 @@ export async function createMtihaniPlatformApp(
     }
   );
 
+  // -------------------------------------------------------------------------
+  // TEACHER SCRIPT INSPECTOR (By Student / By Question Across Students)
+  // Teachers always see the full marking scheme for their own exams,
+  // regardless of the student-facing embargo.
+  // -------------------------------------------------------------------------
+  const loadTeacherScriptsReport = async (examinationId: string) => {
+    const qRows = await pool.query<{
+      id: string;
+      question_number: number;
+      question_type: 'mcq' | 'structured';
+      topic: string;
+      prompt: string;
+      marks: number;
+      correct_option_id: string | null;
+      model_answer: string | null;
+      explanation: string;
+    }>(
+      `SELECT id, question_number, question_type, topic, prompt, marks, correct_option_id, model_answer, explanation
+       FROM exam_questions WHERE examination_id = $1 ORDER BY question_number ASC`,
+      [examinationId]
+    );
+    const optRows = await pool.query<{
+      question_id: string;
+      option_id: string;
+      text: string;
+      is_correct: number;
+      rationale: string | null;
+    }>(
+      `SELECT o.question_id, o.option_id, o.text, o.is_correct, o.rationale
+       FROM mcq_options o JOIN exam_questions q ON q.id = o.question_id
+       WHERE q.examination_id = $1 ORDER BY o.question_id, o.option_id`,
+      [examinationId]
+    );
+    const sessRows = await pool.query<{
+      id: string;
+      student_name: string;
+      admission_number: string | null;
+      score: number | null;
+      max_score: number | null;
+      percentage: number | null;
+      grade: string | null;
+      integrity_status: string | null;
+      prevented_count: number;
+      breach_count: number;
+      time_taken_seconds: number | null;
+      submitted_at: string;
+    }>(
+      `SELECT id, student_name, admission_number, score, max_score, percentage, grade, integrity_status,
+              prevented_count, breach_count, time_taken_seconds, submitted_at
+       FROM exam_sessions
+       WHERE examination_id = $1 AND submitted_at IS NOT NULL
+       ORDER BY submitted_at DESC`,
+      [examinationId]
+    );
+    const respRows = await pool.query<{
+      session_id: string;
+      question_id: string;
+      chosen_option_id: string | null;
+      raw_response_text: string | null;
+      is_correct: number;
+      is_partial: number;
+      is_blank: number;
+      awarded_marks: number;
+      max_marks: number;
+    }>(
+      `SELECT r.session_id, r.question_id, r.chosen_option_id, r.raw_response_text, r.is_correct, r.is_partial,
+              r.is_blank, r.awarded_marks, r.max_marks
+       FROM session_responses r
+       JOIN exam_sessions s ON s.id = r.session_id
+       WHERE s.examination_id = $1 AND s.submitted_at IS NOT NULL AND r.is_remedial = 0`,
+      [examinationId]
+    );
+
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const optsByQ = new Map<string, typeof optRows.rows>();
+    for (const o of optRows.rows) {
+      const list = optsByQ.get(o.question_id) ?? [];
+      list.push(o);
+      optsByQ.set(o.question_id, list);
+    }
+    const optionLabel = (questionId: string, optionId: string | null) => {
+      if (!optionId) return '';
+      const list = optsByQ.get(questionId) ?? [];
+      const idx = list.findIndex((o) => o.option_id === optionId);
+      return idx >= 0 ? `${letters[idx]}. ${list[idx].text}` : optionId;
+    };
+    const sessMap = new Map(sessRows.rows.map((s) => [s.id, s]));
+    const respBySession = new Map<string, typeof respRows.rows>();
+    for (const r of respRows.rows) {
+      if (!sessMap.has(r.session_id)) continue;
+      const list = respBySession.get(r.session_id) ?? [];
+      list.push(r);
+      respBySession.set(r.session_id, list);
+    }
+    const totalQuestions = qRows.rows.length;
+
+    const students = sessRows.rows.map((s) => {
+      const rs = respBySession.get(s.id) ?? [];
+      const answeredCount = rs.filter((r) => r.is_blank === 0).length;
+      return {
+        sessionId: s.id,
+        studentName: s.student_name,
+        admissionNumber: s.admission_number,
+        score: Number(s.score ?? 0),
+        maxScore: Number(s.max_score ?? 0),
+        percentage: Number(s.percentage ?? 0),
+        grade: s.grade ?? 'E',
+        integrityStatus: s.integrity_status ?? 'CLEAN_RUN',
+        preventedCount: Number(s.prevented_count ?? 0),
+        breachCount: Number(s.breach_count ?? 0),
+        timeTakenSeconds: Number(s.time_taken_seconds ?? 0),
+        submittedAt: s.submitted_at,
+        answeredCount,
+        totalQuestions,
+      };
+    });
+
+    const questions = qRows.rows.map((q) => {
+      const opts = optsByQ.get(q.id) ?? [];
+      const correctAnswerDisplay =
+        q.question_type === 'mcq'
+          ? optionLabel(q.id, q.correct_option_id)
+          : q.model_answer ?? '';
+      const responses = respRows.rows
+        .filter((r) => r.question_id === q.id && sessMap.has(r.session_id))
+        .map((r) => {
+          const s = sessMap.get(r.session_id)!;
+          const chosen = opts.find((o) => o.option_id === r.chosen_option_id);
+          const isBlank = r.is_blank === 1;
+          return {
+            sessionId: r.session_id,
+            studentName: s.student_name,
+            admissionNumber: s.admission_number,
+            chosenOptionId: r.chosen_option_id,
+            userAnswerDisplay: isBlank
+              ? ''
+              : q.question_type === 'mcq'
+                ? optionLabel(q.id, r.chosen_option_id)
+                : r.raw_response_text ?? '',
+            awardedMarks: Number(r.awarded_marks),
+            maxMarks: Number(r.max_marks),
+            isCorrect: r.is_correct === 1,
+            isPartial: r.is_partial === 1,
+            isBlank,
+            wrongOptionRationale:
+              !isBlank && r.is_correct !== 1 && chosen?.rationale ? chosen.rationale : undefined,
+          };
+        });
+      const attempts = responses.length;
+      const correctCount = responses.filter((r) => r.isCorrect).length;
+      const blankCount = responses.filter((r) => r.isBlank).length;
+      const partialCount = responses.filter((r) => !r.isCorrect && r.isPartial).length;
+      const wrongCount = attempts - correctCount - blankCount - partialCount;
+      const optionClusters = opts.map((o, idx) => ({
+        optionId: o.option_id,
+        label: `${letters[idx]}. ${o.text}`,
+        isCorrect: o.is_correct === 1,
+        rationale: o.rationale ?? undefined,
+        count: responses.filter((r) => r.chosenOptionId === o.option_id).length,
+      }));
+      return {
+        questionId: q.id,
+        number: q.question_number,
+        type: q.question_type,
+        topic: q.topic,
+        prompt: q.prompt,
+        maxMarks: Number(q.marks),
+        correctAnswerDisplay,
+        explanation: q.explanation,
+        attempts,
+        correctCount,
+        wrongCount,
+        partialCount,
+        blankCount,
+        failRatePct:
+          attempts === 0 ? 0 : Math.round(((attempts - correctCount) / attempts) * 1000) / 10,
+        optionClusters,
+        responses,
+      };
+    });
+
+    return { students, questions };
+  };
+
+  const assertTeacherOwnsExam = async (req: AuthedRequest) => {
+    const exRes = await pool.query<{ id: string; teacher_id: string; title: string; code: string }>(
+      'SELECT id, teacher_id, title, code FROM examinations WHERE id = $1',
+      [String(req.params.id)]
+    );
+    const exam = exRes.rows[0];
+    if (!exam) throw new ApiError(404, 'Examination not found');
+    if (exam.teacher_id !== req.auth!.sub) {
+      throw new ApiError(403, 'Cannot inspect scripts for another teacher exam');
+    }
+    return exam;
+  };
+
+  app.get(
+    '/api/teacher/examinations/:id/scripts',
+    ...requireVerifiedLecturer,
+    async (req: AuthedRequest, res, next) => {
+      try {
+        const exam = await assertTeacherOwnsExam(req);
+        const report = await loadTeacherScriptsReport(exam.id);
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({ examinationId: exam.id, title: exam.title, code: exam.code, ...report });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  app.get(
+    '/api/teacher/examinations/:id/scripts/:sessionId',
+    ...requireVerifiedLecturer,
+    async (req: AuthedRequest, res, next) => {
+      try {
+        const exam = await assertTeacherOwnsExam(req);
+        const sessionId = String(req.params.sessionId);
+        const report = await loadTeacherScriptsReport(exam.id);
+        const student = report.students.find((s) => s.sessionId === sessionId);
+        if (!student) throw new ApiError(404, 'Script not found for this examination');
+        const evRows = await pool.query<{
+          event_type: string;
+          outcome: string;
+          detail: string | null;
+          occurred_at: string;
+        }>(
+          'SELECT event_type, outcome, detail, occurred_at FROM integrity_events WHERE session_id = $1 ORDER BY occurred_at ASC',
+          [sessionId]
+        );
+        const items = report.questions.map((q) => {
+          const r = q.responses.find((x) => x.sessionId === sessionId);
+          return {
+            questionId: q.questionId,
+            number: q.number,
+            type: q.type,
+            topic: q.topic,
+            prompt: q.prompt,
+            maxMarks: q.maxMarks,
+            awardedMarks: r?.awardedMarks ?? 0,
+            userAnswerDisplay: r?.userAnswerDisplay ?? '',
+            isCorrect: r?.isCorrect ?? false,
+            isPartial: r?.isPartial ?? false,
+            isBlank: r ? r.isBlank : true,
+            correctAnswerDisplay: q.correctAnswerDisplay,
+            wrongOptionRationale: r?.wrongOptionRationale,
+            explanation: q.explanation,
+          };
+        });
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          script: {
+            ...student,
+            examinationId: exam.id,
+            paperTitle: exam.title,
+            integrityEvents: evRows.rows.map((e) => ({
+              type: e.event_type,
+              outcome: e.outcome,
+              detail: e.detail ?? undefined,
+              timestamp: e.occurred_at,
+            })),
+            questions: items,
+          },
+          roster: report.students.map((s) => ({ sessionId: s.sessionId, studentName: s.studentName })),
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
   // =========================================================================
   // INSTITUTION ADMIN VIEW APIs (`INSTITUTION_ADMIN`)
   // =========================================================================

@@ -141,6 +141,112 @@ export async function createRemedialQuiz(
   );
 }
 
+// Teacher Script Inspector API
+export interface TeacherScriptStudentRow {
+  sessionId: string;
+  studentName: string;
+  admissionNumber: string | null;
+  score: number;
+  maxScore: number;
+  percentage: number;
+  grade: string;
+  integrityStatus: string;
+  preventedCount: number;
+  breachCount: number;
+  timeTakenSeconds: number;
+  submittedAt: string;
+  answeredCount: number;
+  totalQuestions: number;
+}
+
+export interface TeacherScriptResponseRow {
+  sessionId: string;
+  studentName: string;
+  admissionNumber: string | null;
+  chosenOptionId: string | null;
+  userAnswerDisplay: string;
+  awardedMarks: number;
+  maxMarks: number;
+  isCorrect: boolean;
+  isPartial: boolean;
+  isBlank: boolean;
+  wrongOptionRationale?: string;
+}
+
+export interface TeacherScriptQuestionRow {
+  questionId: string;
+  number: number;
+  type: 'mcq' | 'structured';
+  topic: string;
+  prompt: string;
+  maxMarks: number;
+  correctAnswerDisplay: string;
+  explanation: string;
+  attempts: number;
+  correctCount: number;
+  wrongCount: number;
+  partialCount: number;
+  blankCount: number;
+  failRatePct: number;
+  optionClusters: Array<{
+    optionId: string;
+    label: string;
+    isCorrect: boolean;
+    rationale?: string;
+    count: number;
+  }>;
+  responses: TeacherScriptResponseRow[];
+}
+
+export interface TeacherScriptsReport {
+  examinationId: string;
+  title: string;
+  code: string;
+  students: TeacherScriptStudentRow[];
+  questions: TeacherScriptQuestionRow[];
+}
+
+export interface TeacherStudentScript extends TeacherScriptStudentRow {
+  examinationId: string;
+  paperTitle: string;
+  integrityEvents: Array<{ type: string; outcome: string; detail?: string; timestamp: string }>;
+  questions: Array<{
+    questionId: string;
+    number: number;
+    type: 'mcq' | 'structured';
+    topic: string;
+    prompt: string;
+    maxMarks: number;
+    awardedMarks: number;
+    userAnswerDisplay: string;
+    isCorrect: boolean;
+    isPartial: boolean;
+    isBlank: boolean;
+    correctAnswerDisplay: string;
+    wrongOptionRationale?: string;
+    explanation: string;
+  }>;
+}
+
+export async function fetchTeacherScripts(
+  token: string,
+  examId: string
+): Promise<TeacherScriptsReport> {
+  return apiRequest(`/api/teacher/examinations/${examId}/scripts`, {}, token);
+}
+
+export async function fetchTeacherStudentScript(
+  token: string,
+  examId: string,
+  sessionId: string
+): Promise<{ script: TeacherStudentScript; roster: Array<{ sessionId: string; studentName: string }> }> {
+  return apiRequest(
+    `/api/teacher/examinations/${examId}/scripts/${sessionId}`,
+    {},
+    token
+  );
+}
+
 // Institution Admin API
 export interface InstitutionDashboardPayload {
   tenant: InstitutionTenant;

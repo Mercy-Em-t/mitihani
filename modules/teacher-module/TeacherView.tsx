@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  FileText,
   KeyRound,
   Lock,
   Plus,
@@ -32,13 +33,14 @@ import {
   rotateClassroomPin,
   updateEnrollmentStatus,
 } from '../../src/lib/api.ts';
+import { ScriptInspector } from './ScriptInspector.tsx';
 
 interface TeacherViewProps {
   token: string | null;
 }
 
 export function TeacherView({ token }: TeacherViewProps) {
-  const [tab, setTab] = useState<'simama' | 'embargo' | 'classrooms'>('simama');
+  const [tab, setTab] = useState<'simama' | 'scripts' | 'embargo' | 'classrooms'>('simama');
   const [lecturer, setLecturer] = useState<LecturerAccount | null>(null);
   const [classrooms, setClassrooms] = useState<ClassroomCohort[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<string>('');
@@ -233,6 +235,11 @@ export function TeacherView({ token }: TeacherViewProps) {
               icon: BarChart3,
             },
             {
+              id: 'scripts',
+              label: 'Marked Scripts (By Student / By Question)',
+              icon: FileText,
+            },
+            {
               id: 'embargo',
               label: '8:00 a.m. Collective Windows & Embargo',
               icon: Lock,
@@ -263,6 +270,11 @@ export function TeacherView({ token }: TeacherViewProps) {
           );
         })}
       </div>
+
+      {/* TAB: MARKED SCRIPTS INSPECTOR */}
+      {tab === 'scripts' && token && (
+        <ScriptInspector token={token} examId={primaryExamId} />
+      )}
 
       {/* TAB 1: LIVE SIMAMA DISTRACTOR ANALYTICS */}
       {tab === 'simama' && (
