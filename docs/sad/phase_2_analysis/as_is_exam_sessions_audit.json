@@ -1,0 +1,77 @@
+{
+  "name": "AS_IS_EXAM_SESSIONS (mtihani-platform/modules/core-engine/db/schema.ts#L168-L193)",
+  "attributes": [
+    "id",
+    "owner_token",
+    "examination_id",
+    "exam_window_id",
+    "student_id",
+    "student_name",
+    "admission_number",
+    "attempt_kind",
+    "window_mode",
+    "option_order_json",
+    "started_at",
+    "duration_seconds",
+    "expires_at",
+    "submitted_at",
+    "time_taken_seconds",
+    "score",
+    "max_score",
+    "percentage",
+    "grade",
+    "grade_points",
+    "integrity_status",
+    "prevented_count",
+    "breach_count",
+    "full_result_json"
+  ],
+  "primary_key": ["id"],
+  "has_repeating_groups": false,
+  "functional_dependencies": [
+    {
+      "determinant": ["id"],
+      "dependents": [
+        "owner_token",
+        "examination_id",
+        "exam_window_id",
+        "student_id",
+        "student_name",
+        "admission_number",
+        "attempt_kind",
+        "window_mode",
+        "option_order_json",
+        "started_at",
+        "duration_seconds",
+        "expires_at",
+        "submitted_at",
+        "time_taken_seconds",
+        "score",
+        "max_score",
+        "percentage",
+        "grade",
+        "grade_points",
+        "integrity_status",
+        "prevented_count",
+        "breach_count",
+        "full_result_json"
+      ]
+    },
+    {
+      "determinant": ["student_id"],
+      "dependents": ["student_name", "admission_number"]
+    },
+    {
+      "determinant": ["percentage"],
+      "dependents": ["grade", "grade_points"]
+    },
+    {
+      "determinant": ["grade"],
+      "dependents": ["grade_points"]
+    },
+    {
+      "determinant": ["started_at", "duration_seconds"],
+      "dependents": ["expires_at"]
+    }
+  ]
+}

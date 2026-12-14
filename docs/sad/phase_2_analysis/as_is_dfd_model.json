@@ -1,0 +1,70 @@
+{
+  "model_name": "Mtihani Platform As-Is Level 0 DFD (v2 Commit 1494e67)",
+  "level": 0,
+  "parent_process": null,
+  "entities": [
+    { "id": "E1", "name": "Lecturer / Teacher" },
+    { "id": "E2", "name": "Student / Guest Candidate" },
+    { "id": "E3", "name": "Institution & Platform Admin" },
+    { "id": "E4", "name": "Analytics Reporter" }
+  ],
+  "stores": [
+    { "id": "D1", "name": "Identity, Institutions & Audit Store (institutions, lecturers, students, audit_logs)" },
+    { "id": "D2", "name": "Classrooms & Enrollments Store (classrooms, classroom_invites, class_enrollments)" },
+    { "id": "D3", "name": "Examinations & Windows Store (examinations, exam_questions, mcq_options, exam_windows)" },
+    { "id": "D4", "name": "Sessions & Integrity Store (exam_sessions, session_responses, integrity_events)" },
+    { "id": "D5", "name": "Books, Payouts & Telemetry Store (teacher_books, mpesa_transactions, interaction_events)" }
+  ],
+  "processes": [
+    { "id": "1.0", "name": "Authenticate Users & Govern Roles" },
+    { "id": "2.0", "name": "Manage Classrooms, Invites & Windows" },
+    { "id": "3.0", "name": "Deliver Exams, Enforce Embargo & Grade" },
+    { "id": "4.0", "name": "Inspect Scripts & Compute Simama Analytics" },
+    { "id": "5.0", "name": "Collect Zero-PII Telemetry & Moderate Ledger" }
+  ],
+  "flows": [
+    { "from": "E1", "to": "1.0", "name": "Demo Role Login & Lecturer Registration Credentials" },
+    { "from": "1.0", "to": "E1", "name": "Signed HMAC Role Token & KYC Status" },
+    { "from": "E2", "to": "1.0", "name": "Demo Student Login & Profile Session" },
+    { "from": "1.0", "to": "E2", "name": "Signed Student Role Token" },
+    { "from": "E3", "to": "1.0", "name": "KYC Approval, Suspension, Consent Override & Staff Code Rotation" },
+    { "from": "1.0", "to": "E3", "name": "Institution Tenant Roster, Pending KYC Queue & Audit Log Feed" },
+    { "from": "1.0", "to": "D1", "name": "Lecturer Registration, KYC State Updates & RBAC Audit Events" },
+    { "from": "D1", "to": "1.0", "name": "Verified Identity Records, Institutions & Audit Trail" },
+
+    { "from": "E1", "to": "2.0", "name": "Classroom Create, PIN Rotate, Bound Invite Issue & Roster Revoke" },
+    { "from": "2.0", "to": "E1", "name": "Classroom Roster, Bound Invite Code & Window Status" },
+    { "from": "E2", "to": "2.0", "name": "Single-Use Bound Invite Claim Request" },
+    { "from": "2.0", "to": "E2", "name": "Active Enrollment Confirmation & Eligible Hall Catalog" },
+    { "from": "2.0", "to": "D2", "name": "New Classrooms, Rotated PINs, Bound Invites & Enrollment Status" },
+    { "from": "D2", "to": "2.0", "name": "Active Enrollments & Invite Verification Records" },
+    { "from": "D3", "to": "2.0", "name": "Classroom Papers & Collective Exam Window Definitions" },
+    { "from": "2.0", "to": "D1", "name": "Blocked 403 Identity-Mismatch Audit Records" },
+
+    { "from": "E2", "to": "3.0", "name": "Session Start, Split-Screen / Focus Telemetry & Final Submission" },
+    { "from": "3.0", "to": "E2", "name": "Shuffled Sanitized Questions & Embargo-Projected Result Slip" },
+    { "from": "E1", "to": "3.0", "name": "Manual Release Marking Scheme Action" },
+    { "from": "3.0", "to": "E1", "name": "Unlocked Collective Window Timestamp Confirmation" },
+    { "from": "D2", "to": "3.0", "name": "Active Classroom Membership Check" },
+    { "from": "D3", "to": "3.0", "name": "Exam Prompts, Shuffled Options, Answer Keys & Release Policy" },
+    { "from": "3.0", "to": "D3", "name": "Manual Scheme Release Timestamp" },
+    { "from": "3.0", "to": "D4", "name": "Exam Session, Graded Question Responses & Integrity Events" },
+    { "from": "D4", "to": "3.0", "name": "Single-Attempt Lock Check & Stored Full Result Projection" },
+
+    { "from": "E1", "to": "4.0", "name": "Simama Aggregation Query, Remedial Trigger & Script Inspector Request" },
+    { "from": "4.0", "to": "E1", "name": "By-Student / By-Question Scripts, Option Clusters & Remedial Exam Code" },
+    { "from": "D3", "to": "4.0", "name": "Canonical Exam Questions, Answer Keys & Explanations" },
+    { "from": "4.0", "to": "D3", "name": "Targeted Remedial Examination Record" },
+    { "from": "D4", "to": "4.0", "name": "Submitted Sessions, Responses & Integrity Audit Log" },
+
+    { "from": "E2", "to": "5.0", "name": "Anonymized Hall, Sitting & Scheme Interaction Beacons" },
+    { "from": "E3", "to": "5.0", "name": "Copyright Moderation Verdict & Payout Batch Settlement" },
+    { "from": "5.0", "to": "E3", "name": "Copyright Review Queue & M-Pesa Payout Ledger" },
+    { "from": "E4", "to": "5.0", "name": "Zero-PII Funnel & Friction Dashboard Request" },
+    { "from": "5.0", "to": "E4", "name": "Hashed Cohort Funnel & Question Friction Summary (Plus Static Seeded Alerts)" },
+    { "from": "5.0", "to": "D5", "name": "Hashed Interaction Events, Moderation Status & Settled Payout Batch" },
+    { "from": "D5", "to": "5.0", "name": "Teacher Book Queue, Simulated Payout Rows & Interaction Counts" },
+    { "from": "D3", "to": "5.0", "name": "Question Catalog Metadata for Friction Scoring" },
+    { "from": "D4", "to": "5.0", "name": "Non-Remedial Attempt Statistics for Friction Scoring" }
+  ]
+}
