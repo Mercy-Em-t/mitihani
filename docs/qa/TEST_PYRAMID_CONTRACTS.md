@@ -1,7 +1,7 @@
 # Mtihani Platform — 6-Layer Test Pyramid Contracts (`TEST_PYRAMID_CONTRACTS.md`)
 
 **Document ID:** `MTI-QA-CONTRACTS-002`  
-**Total Enforceable Contracts:** **64** (`14` Unit + `12` Component + `12` Integration + `8` System E2E + `12` Security/Isolation + `6` Performance/Load)  
+**Total Enforceable Contracts:** **68** (`14` Unit + `12` Component + `12` Integration + `8` System E2E + `12` Security/Isolation + `6` Performance/Load + `4` Interaction Analytics & Agent)  
 **Target Modules:** `core-engine`, `teacher-module`, `student-module`
 
 Every contract below is **stack-neutral** and MUST be implemented verbatim (matching preconditions, inputs, and exact assertions) whether the backend targets **TypeScript/Node** or **Java 21 Spring Boot**.
@@ -123,3 +123,16 @@ Every contract below is **stack-neutral** and MUST be implemented verbatim (matc
 | **QA-PERF-04** | **Simama Analytics Aggregation Latency (500-Script Class)** | Single classroom exam with `50` questions and `500` submitted scripts (`25,000` graded question items). | 10 concurrent teacher requests to `GET /api/teacher/examinations/:id/simama-analytics` and `/results.csv`. | Simama analytics **`p95 <= 500ms`**; CSV export **`p95 <= 700ms`**; heap memory growth bounded (`< 150MB` delta across 10 concurrent calls). |
 | **QA-PERF-05** | **Sustained Telemetry Heartbeat & Audit Ingestion** | **500** active sittings emitting integrity telemetry (`tab_switch`, `exit_attempt`, `paste_attempt`) at `25 req/s` for 2 minutes. | Continuous `POST /api/sessions/:id/telemetry` concurrent with `submit`. | **`p95 <= 150ms`**; `0` write-lock contention failures (`SQLITE_BUSY` / Postgres deadlock retries handled cleanly); `100%` of emitted events persisted accurately in `integrityEvents`. |
 | **QA-PERF-06** | **Submit Rate-Limiter Burst Isolation** | Single abusive client IP/session firing `50` rapid `POST /submit` requests in 2 seconds alongside 100 normal students. | Abusive client triggers `429` after threshold while normal students continue submitting. | Abusive client throttled cleanly with **`429`** (`< 50ms` response) without starving DB pool or causing `5xx` for the 100 legitimate students (`100%` success for legitimate cohort). |
+
+---
+
+## Layer 7: Interaction Analytics & Autonomous Agent Contracts (`QA-ANA-01` .. `QA-ANA-04`)
+
+*Execution Scope: Behavioral event pipeline (`interaction_events`) and read-only Analytics Agent (`mtihani-analytics-reporter`) verification.*
+
+| ID | Analytics / Agent Invariant | Preconditions | Input / Action | Exact Pass / Fail Assertions |
+| --- | --- | --- | --- | --- |
+| **QA-ANA-01** | **Non-Blocking Beacon Ingestion Under Exam Load** | Student actively sitting an exam; analytics endpoint artificially delayed by `1500ms` or returning `503`. | Student navigates questions and clicks `Submit & Get Marks`. | Question switching stays `< 16ms`; `POST /submit` completes normally (`<= 500ms`) with **zero UI errors or blocking modals** caused by the analytics failure. |
+| **QA-ANA-02** | **Zero-PII Pseudonymization in `interaction_events`** | Student (`name: 'Amina Otieno'`, `phone: '+254712345678'`, `email: 'amina@school.ke'`) triggers 10 interaction events. | Query `interaction_events` rows created for that session. | `actor_hash` is a 64-char hex HMAC digest; raw `name`, `phone`, `email`, `admissionNumber`, and raw IP address appear **nowhere** in `actor_hash` or `props_json`. |
+| **QA-ANA-03** | **Canonical Hesitation & Dwell-Time Accuracy** | Student opens Q2 (option `'c'` is correct, `'a'` is distractor, shuffled so `'c'` is slot `B` and `'a'` is slot `D`), clicks `'c'` first, waits 5s, switches to `'a'`, then moves to Q3. | Inspect persisted `option_changed` and `question_viewed` events + `v_question_friction`. | `option_changed` logs canonical `from_option_id: 'c'`, `to_option_id: 'a'`, and `was_correct_to_wrong: true` (invariant to display slots `B`/`D`); `question_viewed` logs `dwell_ms >= 5000`. |
+| **QA-ANA-04** | **Analytics Agent Anomaly Detection & PII Isolation** | Seeded cohort with Q2 meeting `ANOM-SIMAMA-TRAP` (`70%` fail, `60%` on option `'a'`) and Q5 meeting `ANOM-Q-AMBIG` (`72%` fail, `2.8x` median dwell, even split across options); agent runs using `mtihani_analytics_ro` DB role. | Execute weekly report generation and verify agent SQL permissions. | Report flags **exact** trigger IDs (`ANOM-SIMAMA-TRAP` on Q2, `ANOM-Q-AMBIG` on Q5) categorized into ADR tracks; `mtihani_analytics_ro` receives **`permission denied`** when attempting `SELECT` on `students` or `mpesa_transactions`. |
