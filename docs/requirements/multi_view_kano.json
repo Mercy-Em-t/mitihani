@@ -1,0 +1,74 @@
+[
+  {
+    "id": "MV-01",
+    "name": "Teacher View: Classrooms, Bound Invites & Rotating PINs",
+    "rationale": "Foundational B2B control ensuring only teacher-invited learners join private cohorts.",
+    "responses": [
+      {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}
+    ]
+  },
+  {
+    "id": "MV-02",
+    "name": "Teacher View: Kama Umefail Number 2 Simama Distractor Analytics & 1-Click Remedial",
+    "rationale": "Signature pedagogical delighter revealing exact misconception traps across shuffled MCQs.",
+    "responses": [
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 3},
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 2}
+    ]
+  },
+  {
+    "id": "MV-03",
+    "name": "Teacher View: Manual / Windowed Collective Scheme Embargo Controls",
+    "rationale": "Mandatory anti-harvesting lock preventing 8:00 a.m. screenshot leaks.",
+    "responses": [
+      {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}
+    ]
+  },
+  {
+    "id": "MV-04",
+    "name": "Institution Admin View: Staff Verification Codes & Tenant Isolation",
+    "rationale": "Essential school governance preventing external teacher impersonation and roster cross-bleed.",
+    "responses": [
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 5, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}
+    ]
+  },
+  {
+    "id": "MV-05",
+    "name": "Institution Admin View: Cross-Stream Simama Heatmap, Seat Quotas & DPA Minor Consent",
+    "rationale": "Linear B2B value driver giving principals academic oversight, billing clarity, and Kenya DPA compliance.",
+    "responses": [
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 2}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 2}, {"func": 5, "dys": 1}
+    ]
+  },
+  {
+    "id": "MV-06",
+    "name": "Platform Admin View: Lecturer KYC, IP Moderation & M-Pesa B2C Payout Ledger",
+    "rationale": "Mandatory marketplace governance baseline protecting trust, copyright, and 80/20 teacher settlements.",
+    "responses": [
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1},
+      {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 4, "dys": 1}, {"func": 5, "dys": 1}
+    ]
+  },
+  {
+    "id": "MV-07",
+    "name": "Analytics View: Zero-PII Funnel, Option-Flip Hesitation & Autonomous Anomaly Agent",
+    "rationale": "Delights product & academic teams with automated ambiguous-question and viral funnel diagnostics.",
+    "responses": [
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 4, "dys": 3},
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 3}, {"func": 5, "dys": 2}, {"func": 5, "dys": 2}
+    ]
+  },
+  {
+    "id": "MV-08",
+    "name": "Public Marketing Pages (/for-teachers, /for-institutions, /trust)",
+    "rationale": "Targeted conversion bridge turning viral nostalgia and principal diligence into verified B2B signups.",
+    "responses": [
+      {"func": 5, "dys": 2}, {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 4, "dys": 2},
+      {"func": 5, "dys": 1}, {"func": 5, "dys": 1}, {"func": 5, "dys": 2}, {"func": 5, "dys": 1}
+    ]
+  }
+]

@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --paper-bg: #F7F4EC;
+  --card-surface: #FFFDF8;
+  --ink: #14181F;
+  --emerald: #0B6E4F;
+  --gold: #C58B1E;
+  --crimson: #B91C1C;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--paper-bg);
+  color: var(--ink);
+  background-image: radial-gradient(rgba(20, 24, 31, 0.035) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-code {
+  font-family: var(--font-mono);
+}

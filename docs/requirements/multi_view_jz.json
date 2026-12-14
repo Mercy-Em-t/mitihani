@@ -1,0 +1,50 @@
+[
+  {
+    "use_case_id": "MV-UC-01",
+    "title": "Teacher View Strict Classroom & Student Roster Isolation",
+    "requirement_R": "Educators may only inspect classrooms, bound invites, student rosters, and Simama distractor metrics belonging to their own verified lecturer identity.",
+    "specification_S": "On teacher_portal_request, Machine shall verify caller_lecturer_id === target_classroom_owner_id and lecturer_verification_state === VERIFIED before emitting scoped_classroom_payload; otherwise emit http_403_forbidden.",
+    "assumption_E": "Verified teachers protect their session credentials on classroom laptops and phones.",
+    "phenomena": {
+      "environmental": ["rival_tutor_snooping_attempt"],
+      "shared": ["teacher_portal_request", "scoped_classroom_payload", "http_403_forbidden"],
+      "machine": ["caller_lecturer_id", "target_classroom_owner_id", "lecturer_verification_state"]
+    }
+  },
+  {
+    "use_case_id": "MV-UC-02",
+    "title": "Institution Admin Tenant Scope & Lecturer Approval",
+    "requirement_R": "Institution administrators may issue staff verification codes, approve institution teachers, monitor cross-stream analytics, and track minor guardian consents exclusively within their own institution.",
+    "specification_S": "On institution_admin_action, Machine shall validate caller_institution_id === resource_institution_id and role_claim === INSTITUTION_ADMIN prior to updating lecturer_record or returning tenant_aggregate_metrics.",
+    "assumption_E": "School directors distribute staff verification codes strictly to employed faculty members.",
+    "phenomena": {
+      "environmental": ["principal_faculty_onboarding", "competing_school_boundary"],
+      "shared": ["institution_admin_action", "tenant_aggregate_metrics"],
+      "machine": ["caller_institution_id", "resource_institution_id", "role_claim", "lecturer_record"]
+    }
+  },
+  {
+    "use_case_id": "MV-UC-03",
+    "title": "Platform Admin Governance Without Cross-Portal Confusion",
+    "requirement_R": "Platform governance workflows (lecturer KYC approval, IP copyright moderation, B2C M-Pesa payouts, and global audit logs) are accessible exclusively to Platform Admins and never exposed to public marketing routes.",
+    "specification_S": "On platform_admin_command, Machine shall assert role_claim === PLATFORM_ADMIN and append immutable_audit_entry for every approval, takedown, or payout_settlement_batch execution.",
+    "assumption_E": "Platform administrators review submitted TSC documents and copyright notices according to moderation SOP.",
+    "phenomena": {
+      "environmental": ["external_public_visitor", "copyright_takedown_notice"],
+      "shared": ["platform_admin_command"],
+      "machine": ["role_claim", "immutable_audit_entry", "payout_settlement_batch"]
+    }
+  },
+  {
+    "use_case_id": "MV-UC-04",
+    "title": "Analytics View Zero-PII Read-Only Boundary",
+    "requirement_R": "Behavioral interaction analytics and automated anomaly digests reveal funnel, dwell, hesitation, and Simama patterns without exposing raw student or teacher PII.",
+    "specification_S": "On analytics_query_request, Machine shall query exclusively read_only_analytics_views backed by hmac_actor_hash rows and reject any column_reference to raw_student_name, raw_phone_e164, or raw_email.",
+    "assumption_E": "Operators inspect aggregated anomaly alerts to improve questions and UX rather than attempting re-identification.",
+    "phenomena": {
+      "environmental": ["kenya_dpa_privacy_expectation"],
+      "shared": ["analytics_query_request"],
+      "machine": ["read_only_analytics_views", "hmac_actor_hash", "column_reference", "raw_student_name", "raw_phone_e164", "raw_email"]
+    }
+  }
+]
